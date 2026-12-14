@@ -1,0 +1,199 @@
+{
+  "pacientes": [
+    {
+      "codigo": "PAC-01",
+      "nome_completo": "Lia Exemplo Nogueira",
+      "data_nascimento": "1998-04-12"
+    },
+    {
+      "codigo": "PAC-02",
+      "nome_completo": "Nara Teste Barbosa",
+      "data_nascimento": "1995-08-30"
+    },
+    {
+      "codigo": "PAC-03",
+      "nome_completo": "Bia Demo Freitas",
+      "data_nascimento": "2001-02-15"
+    }
+  ],
+  "medicos": [
+    {
+      "registro": "DEMO-001",
+      "nome_completo": "Cecília Modelo Alves"
+    },
+    {
+      "registro": "DEMO-002",
+      "nome_completo": "Rafael Exemplo Melo"
+    },
+    {
+      "registro": "DEMO-003",
+      "nome_completo": "Luana Fictícia Souza"
+    }
+  ],
+  "consultas": [
+    {
+      "codigo": "CON-01",
+      "paciente": "PAC-01",
+      "medico": "DEMO-002",
+      "data_consulta": "2026-08-13"
+    },
+    {
+      "codigo": "CON-02",
+      "paciente": "PAC-01",
+      "medico": "DEMO-001",
+      "data_consulta": "2026-11-05"
+    },
+    {
+      "codigo": "CON-03",
+      "paciente": "PAC-02",
+      "medico": "DEMO-001",
+      "data_consulta": "2026-09-18"
+    },
+    {
+      "codigo": "CON-04",
+      "paciente": "PAC-02",
+      "medico": "DEMO-003",
+      "data_consulta": "2026-10-23"
+    },
+    {
+      "codigo": "CON-05",
+      "paciente": "PAC-03",
+      "medico": "DEMO-002",
+      "data_consulta": "2026-11-12"
+    }
+  ],
+  "exames": [
+    {
+      "codigo": "ultrassom-inicial",
+      "paciente": "PAC-01",
+      "medico": "DEMO-001",
+      "medico_no_documento": "Dra. Cecília Modelo Alves",
+      "consulta": "CON-01",
+      "modelo": "us-inicial",
+      "titulo": "Ultrassonografia obstétrica do primeiro trimestre",
+      "formato": "narrativo",
+      "data_exame": "2026-08-13",
+      "secoes": {
+        "Técnica": [
+          "Exame por via transvaginal."
+        ],
+        "Relatório": [
+          "Gestação única. CCN de 35,4 mm.",
+          "Frequência cardíaca fetal: 163 bpm."
+        ],
+        "Opinião": [
+          "Idade gestacional pela biometria atual: 10 semanas e 2 dias."
+        ]
+      }
+    },
+    {
+      "codigo": "ultrassom-morfologico",
+      "paciente": "PAC-01",
+      "medico": "DEMO-003",
+      "medico_no_documento": "Dra. Luana Fictícia Souza",
+      "consulta": "CON-02",
+      "modelo": "us-morfologico",
+      "titulo": "Ultrassonografia morfológica",
+      "formato": "tabela de medidas",
+      "data_exame": "2026-11-05",
+      "secoes": {
+        "Biometria fetal": [
+          "Diâmetro biparietal (DBP) = 55,2 mm",
+          "Circunferência abdominal (CA) = 179,4 mm",
+          "Comprimento do fêmur (CF) = 39,8 mm"
+        ],
+        "Conclusão": [
+          "Gestação única com biometria correspondente a 22 semanas e 2 dias."
+        ]
+      }
+    },
+    {
+      "codigo": "doppler-obstetrico",
+      "paciente": "PAC-02",
+      "medico": "DEMO-002",
+      "medico_no_documento": "Dr. Rafael Exemplo Melo",
+      "consulta": "CON-03",
+      "modelo": "us-doppler",
+      "titulo": "Ultrassonografia obstétrica com Doppler",
+      "formato": "tópicos por artéria",
+      "data_exame": "2026-09-18",
+      "secoes": {
+        "Artéria umbilical": [
+          "Índice de pulsatilidade (IP): 0,81"
+        ],
+        "Artéria cerebral média": [
+          "Índice de pulsatilidade (IP): 1,72",
+          "Pico da velocidade sistólica (PS-ACM): 58,4 cm/s"
+        ],
+        "Impressão diagnóstica": [
+          "Idade gestacional: 33 semanas e 4 dias."
+        ]
+      }
+    },
+    {
+      "codigo": "ultrassom-gemelar",
+      "paciente": "PAC-02",
+      "medico": "DEMO-003",
+      "medico_no_documento": "Dra. Luana Fictícia Souza",
+      "consulta": "CON-04",
+      "modelo": "us-gemelar",
+      "titulo": "Ultrassonografia obstétrica gemelar",
+      "formato": "blocos por feto em duas páginas",
+      "data_exame": "2026-10-23",
+      "secoes": {
+        "Feto 1": [
+          "Peso fetal estimado: 2436 g",
+          "Frequência cardíaca fetal: 142 bpm"
+        ],
+        "Feto 2": [
+          "Peso fetal estimado: 2250 g",
+          "Frequência cardíaca fetal: 149 bpm"
+        ],
+        "Conclusão": [
+          "Corionicidade: dicoriônica.",
+          "Amnionicidade: diamniótica."
+        ]
+      }
+    },
+    {
+      "codigo": "painel-laboratorial",
+      "paciente": "PAC-03",
+      "medico": "DEMO-002",
+      "medico_no_documento": "Dr. Rafael Exemplo Melo",
+      "consulta": "CON-05",
+      "modelo": "laboratorial",
+      "titulo": "Painel laboratorial de pré-natal",
+      "formato": "tabela laboratorial",
+      "data_exame": "2026-11-12",
+      "secoes": {
+        "Resultados": [
+          "Grupo sanguíneo ABO: A",
+          "Fator Rh: positivo",
+          "Hemoglobina: 11,8 g/dL",
+          "Plaquetas: 248.000/mm³",
+          "Glicemia de jejum: 86 mg/dL"
+        ]
+      }
+    },
+    {
+      "codigo": "registro-medicamentos",
+      "paciente": "PAC-03",
+      "medico": "DEMO-001",
+      "medico_no_documento": "Dra. Cecília Modelo Alves",
+      "consulta": null,
+      "modelo": "medicamentos",
+      "titulo": "Registro de medicamentos informados",
+      "formato": "formulário de campos",
+      "data_exame": "2026-11-27",
+      "secoes": {
+        "Medicamentos em uso": [
+          "Medicação: Composto Fictício A - 25 mcg",
+          "Medicação: Composto Fictício B - 0,05 mg"
+        ],
+        "Observações": [
+          "Valores simulados para testar a leitura de unidades."
+        ]
+      }
+    }
+  ]
+}

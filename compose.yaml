@@ -1,0 +1,24 @@
+name: pic-heloise
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: pic_heloise
+      POSTGRES_USER: pic
+      POSTGRES_PASSWORD: ${PIC_DB_PASSWORD:-pic_demo_local}
+    ports:
+      - "127.0.0.1:${PIC_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/fixtures:/fixtures:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pic", "-d", "pic_heloise"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres_data:

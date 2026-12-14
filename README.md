@@ -41,6 +41,25 @@ Para testar com o arquivo de demonstração, envie o [laudo obstétrico fictíci
 
 Rode `npm test` e `npm run build` após editar. Para conferir o Ollama real, rode `npm run test:ollama`. Para incluir o laudo de demonstração, use `npm run test:ollama -- tests/fixtures/laudo-obstetrico-ficticio.pdf`. O teste verifica trechos, páginas e destaques. A primeira geração pode demorar mais enquanto o modelo carrega.
 
+## Banco de demonstração em Docker
+
+Na raiz do repositório, rode `docker compose up -d --wait`. O PostgreSQL 17 fica em `127.0.0.1:55432`, no banco `pic_heloise`, com usuário `pic` e senha local `pic_demo_local`. `PIC_DB_PORT` e `PIC_DB_PASSWORD` permitem configurar a primeira inicialização. O Compose carrega o schema e os exemplos ao criar o volume e preserva os dados entre reinícios. [Documentação do PostgreSQL no Docker](https://docs.docker.com/guides/postgresql/immediate-setup-and-data-persistence/)
+
+```powershell
+docker compose exec db psql -U pic -d pic_heloise
+Get-Content database/verificar.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U pic -d pic_heloise
+```
+
+O [schema](database/01-schema.sql) vincula cada exame a uma paciente, ao médico que assina o laudo e, opcionalmente, a uma consulta da mesma paciente. A consulta tem seu próprio médico. O banco guarda também o nome como aparece no documento, o arquivo original em `bytea` e versões do relatório estruturado em `jsonb`. Os [seis laudos fictícios](database/fixtures) cobrem ultrassom inicial, morfológico, Doppler, gemelar, painel de laboratório e registro de medicamentos, com `mcg` e `mg` em exemplos distintos.
+
+A carga de demonstração usa o [manifesto JSON](database/fixtures/dados.json) e os PDFs montados no container. Os PDFs já estão no repositório. Para regenerá-los, rode `python database/gerar-laudos.py` em um ambiente com ReportLab. Para incluir novos exemplos em um volume existente, acrescente seus registros e arquivos à pasta de exemplos e reaplique a carga:
+
+```powershell
+docker compose exec db psql -v ON_ERROR_STOP=1 -U pic -d pic_heloise -f /docker-entrypoint-initdb.d/02-seed.sql
+```
+
+Os uploads na interface continuam na sessão do navegador. O banco atende à modelagem e à carga fictícia desta etapa.
+
 ## Duas visualizações
 
 O protótipo abre no layout web em telas a partir de 700 px e em coluna única no celular. Use **Ver versão web** ou **Ver versão celular** na base da entrada e das telas iniciais para alternar sem perder os dados da sessão. Na web, o conteúdo ocupa a largura do navegador e se distribui em colunas quando há espaço.
