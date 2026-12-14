@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { generateDocumentReport } from '../src/reports/agent.js'
-import { syntheticCases } from './fixtures/pdf.js'
+import { makePdf, obstetricFormats, syntheticCases } from './fixtures/pdf.js'
 
-const samples = [...syntheticCases]
+const samples = [...syntheticCases, ...obstetricFormats.map(sample => ({ ...sample, pdf: makePdf(...sample.pages) }))]
 samples.push({
   name: 'laudo escaneado com duas páginas e doses',
   pdf: await readFile(new URL('./fixtures/laudo-obstetrico-escaneado.pdf', import.meta.url)),
@@ -35,8 +35,9 @@ if (process.argv[2]) samples.push({
 for (const sample of samples) {
   const start = performance.now()
   const result = await generateDocumentReport(sample.pdf)
-  for (const { page, text } of sample.expected) {
-    assert.ok(result.excerpts.some(item => item.page === page && item.text.includes(text)), `${sample.name}: esperado na página ${page}: ${text}`)
+  for (const { page, text, section, context } of sample.expected) {
+    assert.ok(result.excerpts.some(item => item.page === page && item.text.includes(text) &&
+      (!section || item.section === section) && (!context || item.context === context)), `${sample.name}: esperado na página ${page}: ${text}`)
   }
   if (sample.forbidden) assert.ok(result.excerpts.every(item => !new RegExp(sample.forbidden).test(item.text)), sample.name)
   assert.ok(result.highlightIds.length > 0 && result.highlightIds.every(id => result.excerpts.some(item => item.id === id)), sample.name)

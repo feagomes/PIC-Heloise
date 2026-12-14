@@ -18,7 +18,7 @@ export function createPdfOcr(signal) {
   async function read(page, canvasFactory) {
     deadline.throwIfAborted()
     const original = page.getViewport({ scale: 1 })
-    const scale = Math.min(3.5, 2500 / Math.max(original.width, original.height))
+    const scale = Math.min(2.6, 2500 / Math.max(original.width, original.height))
     const viewport = page.getViewport({ scale })
     const surface = canvasFactory.create(Math.ceil(viewport.width), Math.ceil(viewport.height))
     try {

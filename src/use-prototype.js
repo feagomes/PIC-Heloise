@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { accountsSeed, gestationalAge, initialAuthorizations, initialPatients, localISO, obstetricInvalid } from './data.js'
+import { accountsSeed, gestationalAge, initialAuthorizations, initialPatients, localISO, obstetricInvalid, validPastDate } from './data.js'
 import { uid, active, absoluteExpiry } from './shared.js'
 import { useDocuments } from './documents/use-documents.js'
 import { invalidDose } from './record/medicine-dose.js'
@@ -141,6 +141,7 @@ export function usePrototype() {
       (skip && !obstetricInvalid(wizardDraft) ? '' : validateStep())
     if (error) { setFormError(error); return }
     const draft = { ...wizardDraft }
+    if (wizardDirty && [1, 2, 3, 4, 5, 8, 9].includes(wizardStep)) draft.emergencyCardUpdatedAt = Date.now()
     for (const [key, { detail }] of Object.entries(otherOptions)) draft[detail] = selectedOther(draft, key) ? draft[detail] : ''
     const continueWizard = wizardStep < 9 && wizardSequential
     if (continueWizard && isPatient) draft.nextWizardStep = Math.max(patient.nextWizardStep || 1, wizardStep + 1)
@@ -161,6 +162,23 @@ export function usePrototype() {
       flash('Remédio removido', () => setWizardDraft(prev => ({ ...prev, medicines: [...(prev.medicines || []), item] })))
     } })
   }
+  function saveCareEntry(kind, draft) {
+    if (!isPatient && (!canEdit || !active(authorization, Date.now()))) return 'Acesso expirado'
+    if (!validPastDate(draft.date) || !draft.name.trim()) return 'Confira a data e preencha o nome.'
+    const entries = patient[kind] || []
+    const previous = entries.find(item => item.id === draft.id)
+    const mayLink = isPatient || authorization?.exams
+    if (kind === 'consultations' && mayLink && draft.documentId && !patient.documents?.some(doc => doc.id === draft.documentId) && draft.documentId !== previous?.documentId) return 'Exame vinculado indisponível'
+    const entry = { id: previous?.id || uid(), date: draft.date, name: draft.name,
+      ...(kind === 'consultations' ? { documentId: mayLink ? draft.documentId || '' : previous?.documentId || '' } : { dose: draft.dose || '' }) }
+    setPatients(prev => {
+      const current = prev[patientId]
+      const records = current[kind] || []
+      return { ...prev, [patientId]: { ...current, [kind]: previous ? records.map(item => item.id === entry.id ? entry : item) : [...records, entry] } }
+    })
+    flash('Dados salvos nesta sessão')
+    return ''
+  }
   function authorize(event) {
     event.preventDefault()
     const professional = accounts.find(a => a.email.toLowerCase() === share.email.trim().toLowerCase() && a.profile === 'professional')
@@ -175,7 +193,7 @@ export function usePrototype() {
     setFormError(''); setShare({ email: '', permission: 'read', duration: '24h', ficha: true, exams: true, confidential: false }); flash({ text: 'Acesso autorizado até {date}', values: { date: absoluteExpiry(a.expiresAt) } })
   }
   function revoke(a) { setModal({ title: 'Revogar acesso?', body: { text: '{name} deixará de ver os dados imediatamente.', values: { name: a.professionalName } }, confirm: 'Revogar', action: () => { setAuthorizations(prev => prev.filter(x => x.id !== a.id)); setModal(null); flash('Acesso revogado') } }) }
-  const { documentDraft, setDocumentDraft, documentId, setDocumentId, openDocument, sendDocument, removeDocument, reports, retryReport } =
+  const { documentDraft, setDocumentDraft, documentId, setDocumentId, documentBack, openDocument, sendDocument, removeDocument, reports, retryReport } =
     useDocuments({ patient, patientId, isPatient, setPatients, setFormError, setModal, flash, go })
 
   function chooseSymptoms(item) { setSymptoms(prev => item === 'Nenhum dos anteriores' ? (prev.includes(item) ? [] : [item]) : prev.includes(item) ? prev.filter(x => x !== item) : [...prev.filter(x => x !== 'Nenhum dos anteriores'), item]) }
@@ -188,9 +206,9 @@ export function usePrototype() {
     authError, setAuthError, notice, setViewMode, go, login, register, setRegister, formError,
     createAccount, user, patientId, ig, logout, startWizard, wizardStep, updateWizardDraft, isPatient,
     authorization, wizardDirty, wizardSequential, backFromWizard, saveWizard, removeMedicine,
-    setDocumentDraft, setDocumentId, openDocument, removeDocument, documentDraft, documentId,
+    setDocumentDraft, setDocumentId, openDocument, removeDocument, documentDraft, documentId, documentBack,
     reports, retryReport, sendDocument, authorizations, now, share, setShare, authorize, revoke, symptoms,
     chooseSymptoms, showOrientation, orientation, setPatientEmergency, patients, search, setSearch,
-    choosePatient, setAuthorizations, patientEmergency, hasExpired,
+    choosePatient, setAuthorizations, patientEmergency, hasExpired, saveCareEntry,
   }
 }

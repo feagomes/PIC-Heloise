@@ -3,6 +3,7 @@ import { FileText, LockKeyhole, Upload } from 'lucide-react'
 import { formatDate, localISO } from '../data.js'
 import { ScreenHeader, Notice, Field, FileInput, LocalizedForm } from '../ui/components.jsx'
 import { DocumentReport } from './report.jsx'
+import { FilePreview } from './file-preview.jsx'
 
 export function ExamsScreen({ setDocumentDraft, setDocumentId, patient, go, openDocument, removeDocument, reports }) {
   const t = useInterfaceText()
@@ -23,10 +24,10 @@ export function ExamFormScreen({ formError, documentDraft, setDocumentDraft, doc
   </main><footer className="action-footer"><button form="document-form" type="submit" className="primary wide">{t('Salvar exame')}</button></footer></div>
 }
 
-export function DocumentViewScreen({ documentId, patientEmergency, patient, isPatient, authorization, go, reports, retryReport }) {
+export function DocumentViewScreen({ documentId, documentBack, patientEmergency, patient, isPatient, authorization, go, reports, retryReport }) {
   const t = useInterfaceText()
 
     const doc = patient?.documents?.find(x => x.id === documentId)
     const allowed = isPatient || (authorization && authorization.exams)
-    return <div className="screen no-footer"><ScreenHeader title={doc?.name || t('Exame')} translateTitle={false} onBack={() => go(isPatient && !patientEmergency ? 'exams' : 'summary', !isPatient)} /><main className="screen-body">{allowed && doc ? <><span className="read-chip mb-4"><LockKeyhole size={16} /> {t("Documento somente leitura")}</span><p className="help-text">{formatDate(doc.date)}{doc.result ? ` · ${doc.result}` : ''}</p><div className="document-layout"><div className="file-preview">{doc.url ? doc.type.startsWith('image/') ? <img src={doc.url} alt={t('Imagem do exame {name}', {name: doc.name})} /> : <div className="pdf-frame"><a className="text-action" href={doc.url} target="_blank" rel="noreferrer">{t('Abrir PDF original')}</a><iframe src={doc.url} title={t('PDF do exame {name}', {name: doc.name})} /></div> : <div><FileText size={45} className="mx-auto mb-3" /><strong>{doc.fileName}</strong><p className="help-text">{t("Arquivo demonstrativo. Envie um PDF ou uma foto para visualizar aqui.")}</p></div>}</div>{isPatient && !patientEmergency && <DocumentReport report={reports[doc.url]} retry={() => retryReport(doc)} />}</div></> : <Notice tone="warning">{t("Documento indisponível ou não compartilhado pela paciente.")}</Notice>}<button className="secondary wide mt-5" onClick={() => go(isPatient && !patientEmergency ? 'exams' : 'summary', !isPatient)}>{t('Voltar')}</button></main></div>
+    return <div className="screen no-footer"><ScreenHeader title={doc?.name || t('Exame')} translateTitle={false} onBack={() => go(patientEmergency ? 'summary' : documentBack, !isPatient)} /><main className="screen-body">{allowed && doc ? <><span className="read-chip mb-4"><LockKeyhole size={16} /> {t("Documento somente leitura")}</span><p className="help-text">{formatDate(doc.date)}{doc.result ? ` · ${doc.result}` : ''}</p><div className="document-layout"><FilePreview document={doc} />{isPatient && !patientEmergency && <DocumentReport report={reports[doc.url]} retry={() => retryReport(doc)} />}</div></> : <Notice tone="warning">{t("Documento indisponível ou não compartilhado pela paciente.")}</Notice>}<button className="secondary wide mt-5" onClick={() => go(patientEmergency ? 'summary' : documentBack, !isPatient)}>{t('Voltar')}</button></main></div>
 }

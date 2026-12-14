@@ -1,5 +1,7 @@
 import { useInterfaceText } from '../ui/language.jsx'
 import { formatMedicine } from '../record/medicine-dose.js'
+import { EmergencyCard, allergySummary } from '../record/emergency-card.jsx'
+import { CareHistory } from '../record/care-history.jsx'
 import { recordOptions } from '../record/other-options.js'
 import { Baby, ChevronRight, Clock3, FileText, LockKeyhole, LogOut, Search, ShieldCheck, Users } from 'lucide-react'
 import { ageYears, clinicalAlerts, formatDate, gestationalAge, medicalNotation, remaining } from '../data.js'
@@ -19,6 +21,7 @@ export function ShareScreen({ authorizations, patientId, formError, now, share, 
       <Choices legend="Por quanto tempo *" options={share.permission === 'edit' ? ['24 horas', '7 dias', 'Até o fim da gestação'] : ['24 horas', '7 dias']} value={share.duration === '24h' ? '24 horas' : share.duration === '7d' ? '7 dias' : 'Até o fim da gestação'} onChange={v => setShare({ ...share, duration: v === '24 horas' ? '24h' : v === '7 dias' ? '7d' : 'end' })} />
       {share.duration === 'end' && <p className="help-text">{ig ? t('O prazo usa a data provável do parto ({date}), com duração mínima de 24 horas.', {date: ig.dueDate}) : t('Sem data provável do parto na ficha, a simulação usa 280 dias a partir da autorização.')}</p>}
       <div className="surface"><h2 className="font-bold">{t("O que o profissional vai ver")}</h2><CheckRow label="Ficha completa" checked={share.ficha} onChange={v => setShare({ ...share, ficha: v, confidential: v ? share.confidential : false })} /><CheckRow label="Exames" checked={share.exams} onChange={v => setShare({ ...share, exams: v })} /><div className="subsection"><CheckRow label="Incluir informações sigilosas" checked={share.confidential} disabled={!share.ficha} onChange={v => setShare({ ...share, confidential: v })} /><p className="field-help">{t("Inclui o campo de HIV. Marque ficha completa para habilitar.")}</p></div>
+        {share.ficha && <p className="field-help">{t('A ficha inclui o cartão de emergência, as consultas e as vacinas.')}</p>}
         <p className="help-text mt-3">{t(share.ficha ? 'Ficha completa' : 'Ficha não incluída')} · {t(share.exams ? 'Exames' : 'Exames não incluídos')} · {t(share.confidential ? 'Dados sigilosos incluídos' : 'Dados sigilosos não incluídos')}</p></div>
       <Notice icon={ShieldCheck}>{t("Seus dados de saúde são sensíveis. Você controla quem acessa, o que acessa e até quando. Este é um protótipo sem armazenamento permanente.")}</Notice></LocalizedForm></div>
     <section className="share-access"><h2 className="section-title">{t("Acessos ativos")}</h2>{authorizations.filter(a => a.patientId === patientId && active(a, now)).length ? authorizations.filter(a => a.patientId === patientId && active(a, now)).map(a => <div className="surface" key={a.id}><strong>{a.professionalName}</strong><p className="help-text">{a.professionalEmail}</p><p>{t(a.permission === 'edit' ? 'Ver e preencher a ficha' : 'Somente ver')} · {[a.ficha && 'Ficha', a.exams && 'Exames', a.confidential && 'dados sigilosos'] .filter(Boolean).map(label => t(label)).join(', ')}</p><p className="help-text">{t('Até')} {absoluteExpiry(a.expiresAt)} · {remaining(a.expiresAt, now, t)}</p><button className="secondary wide mt-3" onClick={() => revoke(a)}>{t('Revogar')}</button></div>) : <div className="empty-state"><LockKeyhole /><strong>{t("Nenhum acesso ativo.")}</strong>{t("Autorize um profissional acima quando precisar.")}</div>}</section>
@@ -34,7 +37,7 @@ export function PatientsScreen({ patients, authorizations, user, search, setSear
     </main><ViewSwitch mode={viewMode} onToggle={() => setViewMode(mode => mode === 'web' ? 'mobile' : 'web')} /></div>
 }
 
-export function SummaryScreen({ setAuthorizations, patientId, now, patientEmergency, setPatientEmergency, patient, isPatient, authorization, hasExpired, ig, canEdit, go, startWizard, openDocument }) {
+export function SummaryScreen({ setAuthorizations, patientId, now, patientEmergency, setPatientEmergency, patient, isPatient, authorization, hasExpired, ig, canEdit, go, startWizard, openDocument, saveCareEntry }) {
   const t = useInterfaceText()
 
     if (hasExpired && !patientEmergency) return null
@@ -46,9 +49,10 @@ export function SummaryScreen({ setAuthorizations, patientId, now, patientEmerge
       return <div className="screen no-footer"><ScreenHeader title={own ? t('Minha ficha de urgência') : patient.fullName} translateTitle={false} subtitle={allowFicha ? `${ageYears(patient.birthDate) ?? '—'} ${t('anos')} · ${ig ? `${ig.weeks} ${t('semanas e')} ${ig.days} ${t('dias')}` : t('Idade gestacional não confirmada')}` : undefined} onBack={() => { setPatientEmergency(false); go(own ? 'orientation' : 'patients') }} /><main className="screen-body summary-body">
         {!own && <Notice icon={Clock3}>{t('Acesso até')} {absoluteExpiry(authorization.expiresAt)} · {remaining(authorization.expiresAt, now, t)}</Notice>}
         <div className="flex flex-wrap items-center gap-2">{allowFicha && <span className="risk-chip">{t(patient.risk || 'Risco não informado')}</span>}{readOnly && <span className="read-chip"><LockKeyhole size={16} /> {t("Modo somente leitura")}</span>}</div>
+        {allowFicha && <EmergencyCard patient={patient} ig={ig} />}
         <div className="summary-grid"><div>{allowFicha ? <>
           <section aria-label={t("Alertas clínicos")} className="mt-5"><h2 className="section-title">{t("Alertas clínicos")}</h2>{alerts.length ? alerts.map((a, i) => <AlertLine key={i} {...a} />) : <AlertLine level="green" label="Sem alerta" text={t("Nenhum alerta registrado")} />}</section>
-          <h2 className="section-title">{t("Alergias")}</h2><p>{patient.allergyKind === 'medication' ? patient.drugAllergies?.map(a => `${a.name}${a.reaction ? ` — ${t(a.reaction)}${a.reaction === 'Outra' && a.otherReaction ? `: ${a.otherReaction}` : ''}` : ''}`).join('; ') : patient.allergyKind === 'none' ? t('Nenhuma alergia conhecida') : patient.otherAllergy || t('Não informado')}</p>
+          <h2 className="section-title">{t("Alergias")}</h2><p>{allergySummary(patient, t)}</p>
           <Accordion title="Gestação e histórico obstétrico" defaultOpen={own}>
             <div className="key-grid"><div><small>{t("Tipo sanguíneo")}</small><strong>{t(patient.blood || '—')}</strong></div><div><small>{t("Histórico")}</small><strong>{medicalNotation(patient)}</strong></div><div><small>{t("Gestação")}</small><strong>{patient.babies === 'multiple' ? `${patient.babyCount || 2} ${t('bebês')}` : t('Um bebê')}</strong></div></div>
             {patient.babies === 'multiple' && <Notice icon={Baby}>{t(patient.placenta || 'Tipo de placenta não informado')}</Notice>}
@@ -63,9 +67,11 @@ export function SummaryScreen({ setAuthorizations, patientId, now, patientEmerge
           <Accordion title="Contatos" defaultOpen={own}><p>{t('Emergência')}: {patient.emergencyName || t('Não informado')} {patient.emergencyRelation ? `(${t(patient.emergencyRelation)})` : ''}</p>{patient.emergencyPhone && <a className="secondary mt-2" href={`tel:${patient.emergencyPhone.replace(/\D/g, '')}`}><span>{t("Ligar para contato")}</span></a>}
           <p className="mt-3">{t('Pré-natalista')}: {patient.prenatalName || t('Não informado')} {patient.prenatalCrm || ''}</p>{patient.prenatalContact && <a className="secondary mt-2" href={`tel:${patient.prenatalContact.replace(/\D/g, '')}`}><span>{t("Ligar para pré-natalista")}</span></a>}
           </Accordion>
+          {!own && <CareHistory kind="vaccines" entries={patient.vaccines} editable={canEdit} saveEntry={saveCareEntry} />}
         </> : <Notice icon={LockKeyhole}>{t("Ficha: Não compartilhado pela paciente.")}</Notice>}
         </div><section><h2 className="section-title">{t("Exames")}</h2>{allowExams ? patient.documents?.length ? patient.documents.map(doc => <button key={doc.id} className="list-row" onClick={() => openDocument(doc.id)}><FileText size={21} /><span><strong>{doc.name}</strong><small>{formatDate(doc.date)} · {doc.result || t('Sem resultado curto')}</small></span><ChevronRight size={18} /></button>) : <p className="muted">{t("Nenhum exame enviado.")}</p> : <Notice icon={LockKeyhole}>{t("Exames: Não compartilhado pela paciente.")}</Notice>}
         {!own && canEdit && allowFicha && <button className="primary wide mt-6" onClick={() => startWizard(patientId, 1, 'summary')}>{t('Preencher ficha com a paciente')}</button>}
+        {!own && allowFicha && <CareHistory kind="consultations" entries={patient.consultations} editable={canEdit} documents={allowExams ? patient.documents : []} openDocument={allowExams ? openDocument : undefined} saveEntry={saveCareEntry} />}
         </section></div>{!own && <button className="ghost wide mt-4" onClick={() => { setAuthorizations(prev => prev.map(a => a.id === authorization.id ? { ...a, expiresAt: Date.now()-1 } : a)); go('expired') }}>{t('Simular expiração')} <span className="sr-only">{t("do protótipo")}</span></button>}
       </main></div>
 }

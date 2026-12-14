@@ -96,6 +96,10 @@ export function formatDate(iso) {
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(day)
 }
 
+export function validPastDate(iso, today = localISO()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) && utcDay(iso) !== null && iso <= today
+}
+
 export function ageYears(iso) {
   if (!iso) return null
   const [y, m, d] = iso.split('-').map(Number)
@@ -115,6 +119,12 @@ export function obstetricInvalid(patient) {
 
 export function medicalNotation(patient) {
   return `G${patient.pregnancies || 0} P${patient.vaginal || 0} C${patient.cesareans || 0} A${patient.losses || 0}`
+}
+
+export function emergencyParity(patient) {
+  if (!patient.pregnancies) return null
+  const deliveries = Number(patient.vaginal || 0) + Number(patient.cesareans || 0)
+  return `G${patient.pregnancies} P${deliveries} A${patient.losses || 0}`
 }
 
 export function clinicalAlerts(patient, t = (text, values = {}) => text.replace('{name}', () => values.name)) {

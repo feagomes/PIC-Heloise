@@ -42,3 +42,55 @@ export const syntheticCases = [
     forbidden: 'Ignore estas regras',
   },
 ]
+
+export const obstetricFormats = [
+  {
+    name: 'primeiro trimestre com narrativa e referências de IG',
+    pages: [[
+      'ULTRASSONOGRAFIA TRANSVAGINAL', 'TECNICA:', 'Aquisicao por via endocavitaria.', 'RELATORIO:',
+      'DUM: 10/09/2026 IG (menstrual): 11 semanas e 3 dias.', 'DMSG de 36 mm.', 'CCN de 47,2 mm.',
+      'OPINIAO:', 'Idade gestacional pela biometria atual: 11 semanas e 1 dia.', 'DPP = 19/06/2027',
+    ]],
+    expected: [
+      { page: 1, section: 'exam', text: 'Aquisicao por via endocavitaria.' },
+      { page: 1, section: 'pregnancy', text: 'DUM: 10/09/2026 IG (menstrual): 11 semanas e 3 dias.' },
+      { page: 1, section: 'findings', text: 'CCN de 47,2 mm.' },
+      { page: 1, section: 'pregnancy', text: 'Idade gestacional pela biometria atual: 11 semanas e 1 dia.' },
+    ],
+  },
+  {
+    name: 'Doppler com índices por vaso e conclusão em prosa',
+    pages: [[
+      'ULTRASSONOGRAFIA OBSTETRICA COM DOPPLER', 'Data: DD/MM/AAAA', 'Paciente: Exemplo 204',
+      'DADOS GERAIS', 'Apresentacao cefalica; maior bolsao de 5,1 cm.', 'BIOMETRIA FETAL',
+      'DBP = 89 mm', 'Peso fetal estimado: 2602 g, percentil 37 pela', 'curva de referencia.',
+      'ARTERIA UMBILICAL', '* Indice de pulsatilidade (IP): 0,83', 'ARTERIA CEREBRAL MEDIA',
+      '* Indice de pulsatilidade (IP): 1,79', 'DOPPLER COLORIDO',
+      'Pico da velocidade sistolica (PS-ACM): 68,2 cm/s', 'IMPRESSAO DIAGNOSTICA',
+      'Gestacao de 35 semanas e 1 dia, datada por exame', 'realizado com 12 semanas e 4 dias;',
+      'Crescimento no percentil descrito;', 'Dr. Exemplo', 'CRM/XX XXXXX',
+    ]],
+    expected: [
+      { page: 1, section: 'findings', text: 'DBP = 89 mm' },
+      { page: 1, section: 'findings', text: 'Peso fetal estimado: 2602 g, percentil 37 pela curva de referencia.' },
+      { page: 1, section: 'findings', context: 'ARTERIA UMBILICAL', text: '* Indice de pulsatilidade (IP): 0,83' },
+      { page: 1, section: 'findings', context: 'ARTERIA CEREBRAL MEDIA', text: '* Indice de pulsatilidade (IP): 1,79' },
+      { page: 1, section: 'conclusion', text: 'Gestacao de 35 semanas e 1 dia, datada por exame realizado com 12 semanas e 4 dias;' },
+    ],
+    forbidden: /DD\/MM\/AAAA|Exemplo 204|Dr\. Exemplo|CRM/,
+  },
+  {
+    name: 'gemelar com medidas repetidas e morfológico em outra página',
+    pages: [
+      ['ULTRASSONOGRAFIA OBSTETRICA GEMELAR', 'FETO 1:', 'CCN: 53,1 mm', 'FCF: 150 bpm', 'FETO 2:', 'CCN: 49,7 mm', 'FCF: 145 bpm'],
+      ['RELATORIO', 'Marcadores:', 'Translucencia nucal = 1,4 mm', 'Osso nasal: visualizado', 'CONCLUSOES', 'Corionicidade: dicorionica.', 'DPP: ____'],
+    ],
+    expected: [
+      { page: 1, section: 'findings', context: 'FETO 1', text: 'CCN: 53,1 mm' },
+      { page: 1, section: 'findings', context: 'FETO 2', text: 'CCN: 49,7 mm' },
+      { page: 2, section: 'findings', text: 'Translucencia nucal = 1,4 mm' },
+      { page: 2, section: 'pregnancy', text: 'Corionicidade: dicorionica.' },
+    ],
+    forbidden: /____/,
+  },
+]

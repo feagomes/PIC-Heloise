@@ -6,6 +6,7 @@ Registre aqui decisões em aberto e atualize o item quando houver uma resposta d
 
 - [ ] Quais tipos de documento e quais campos são prioritários? O protótipo reconhece uma lista inicial de rótulos. Precisamos de laudos sintéticos com layouts e unidades variados para medir o que a extração deixa de identificar.
 - [ ] Quais formatos têm campos em tabelas, colunas ou texto livre? O relatório atual reconhece rótulos e blocos simples. Testar layouts representativos antes de definir quais laudos a aplicação consegue preencher integralmente.
+- [ ] Ampliar a avaliação com laudos de instituições diferentes e medir cobertura por campo. A imagem de Doppler enviada ajudou a conferir os índices por artéria, a idade gestacional com referência à primeira datação e erros de OCR em símbolos como `±`.
 - [ ] O relatório deve ser visível também ao profissional autorizado a ver exames? Na primeira versão, fica na área da gestante.
 - [ ] Quem vai revisar o relatório e como poderá corrigir um trecho extraído antes de qualquer uso fora da demonstração?
 - [ ] Validar o OCR com outros exemplos sintéticos de baixa resolução, manuscritos, rotação, colunas e páginas que misturam texto selecionável com imagens. A leitura atual aciona o OCR em páginas rasterizadas sem texto selecionável. No laudo fictício de duas páginas, as quatro doses em mcg e mg foram preservadas e a leitura de `bpm` como `bom` ficou marcada para conferência. Avaliar separadamente a leitura de fotos anexadas.
@@ -13,6 +14,9 @@ Registre aqui decisões em aberto e atualize o item quando houver uma resposta d
 - [ ] Se o projeto avançar para dados reais, como serão definidos o ambiente, os acessos e a retenção dos arquivos e resultados?
 
 ## Ficha obstétrica
+
+- [ ] Validar com a equipe a apresentação de G-P-A no cartão e o conjunto de condições que devem aparecer. O protótipo soma partos vaginais e cesáreas em P e mostra as condições registradas na ficha.
+- [ ] Definir se consultas e vacinas precisam de identificação profissional padronizada, comprovante e histórico de retificações em uma versão persistente. O protótipo registra em memória e aceita o nome digitado.
 
 - [ ] Revisar com a equipe as explicações de termos clínicos e as regras usadas no protótipo antes de qualquer uso assistencial.
 - [ ] Confirmar quais unidades de dose precisam de opção própria além de mcg, mg, g, mL, UI, gotas e comprimidos. O formulário tem uma opção para copiar outra unidade da receita e mantém escritos os valores registrados.

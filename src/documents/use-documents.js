@@ -5,9 +5,14 @@ import { useDocumentReports } from './use-document-reports.js'
 export function useDocuments({ patient, patientId, isPatient, setPatients, setFormError, setModal, flash, go }) {
   const [documentDraft, setDocumentDraft] = useState({ name: '', date: '', result: '', file: null })
   const [documentId, setDocumentId] = useState(null)
+  const [documentBack, setDocumentBack] = useState('exams')
   const { reports, generateReport } = useDocumentReports()
 
-  function openDocument(id) { setDocumentId(id); go('document-view', !isPatient) }
+  function openDocument(id, from = isPatient ? 'exams' : 'summary') {
+    setDocumentBack(from)
+    setDocumentId(id)
+    go('document-view', !isPatient)
+  }
   function sendDocument(event) {
     event.preventDefault()
     if (!isPatient) return
@@ -34,5 +39,5 @@ export function useDocuments({ patient, patientId, isPatient, setPatients, setFo
     if (isPatient && doc.type === 'application/pdf' && doc.url) void generateReport(doc)
   }
 
-  return { documentDraft, setDocumentDraft, documentId, setDocumentId, openDocument, sendDocument, removeDocument, reports, retryReport }
+  return { documentDraft, setDocumentDraft, documentId, setDocumentId, documentBack, openDocument, sendDocument, removeDocument, reports, retryReport }
 }

@@ -2,6 +2,12 @@
 
 Protótipo navegável para demonstração de IHC. Use documentos e dados fictícios. Contas, autorizações, arquivos e relatórios duram até recarregar ou fechar a página.
 
+- **Front-end** — JavaScript, React e Vite
+- **UI/UX** — CSS, Tailwind CSS e Lucide
+- **Back-end** — JavaScript no Node.js, com API local no Vite
+- **Agente** — Ollama com Qwen3 4B, PDF.js para leitura e Tesseract.js para OCR
+- **Dados** — memória da sessão do navegador
+
 ## Executar
 
 ```bash
@@ -20,6 +26,8 @@ O seletor no cabeçalho oferece português, espanhol, crioulo haitiano, francês
 3. Use PDFs com texto ou escaneados, até 5 MB, 10 páginas e 7.000 caracteres extraídos. Fotos enviadas diretamente continuam disponíveis como anexos.
 
 O serviço local do Vite recebe apenas o PDF. Ele organiza os campos reconhecidos em exame e datas, gestação e histórico, medidas e achados, medicamentos e alergias, e conclusão. Cada trecho conserva o texto e a página de origem. O Ollama escolhe até oito destaques entre esses trechos. As seções sem correspondência exibem “Não localizado no PDF”. O endpoint funciona com `npm run dev` ou `npm run preview`.
+
+A leitura contempla medidas em parágrafos, biometrias com `:` ou `=`, conclusões intituladas “Opinião” ou “Impressão diagnóstica” e blocos com medidas por feto ou vaso. Os casos fictícios de primeiro trimestre, morfológico, gemelar e Doppler usam estruturas consultadas no [Compêndio da Radiologia](https://sites.google.com/site/compendiodaradiologia/us-obstetrico/modelo-de-laudos). O arquivo enviado é a fonte das informações do relatório. Se o Ollama falhar na seleção, a aplicação continua mostrando os trechos extraídos.
 
 Páginas em imagem sem camada de texto são lidas localmente pelo Tesseract.js, com dados de idioma português já instalados pelo `npm ci`. O relatório marca os trechos reconhecidos como OCR e permite conferir o PDF original. O OCR copia os caracteres reconhecidos sem converter unidades e pode confundir números e letras. Confira doses e unidades no original. O [laudo escaneado fictício](tests/fixtures/laudo-obstetrico-escaneado.pdf) contém `25 mcg`, `0,05 mg`, `125 mcg` e `2,5 mg` na página 2.
 
@@ -53,6 +61,9 @@ O protótipo abre no layout web em telas a partir de 700 px e em coluna única n
 | Cadastro | Login com confirmação de conta criada |
 | Início da gestante | Minha ficha; Exames; Compartilhar; Sinais e sintomas; Sair |
 | Minha ficha | Etapas 1 a 9 no primeiro preenchimento; depois resumo por seção com Editar |
+| Cartão de emergência | Resumo em vermelho com identificação, datação gestacional, histórico, tipo sanguíneo, alergias, condições, medicamentos e atualização |
+| Consultas de pré-natal | Registrar ou editar data e profissional, com vínculo opcional a um exame existente |
+| Vacinas | Registrar ou editar nome, data de aplicação e dose opcional em Minha ficha |
 | Passo a passo | Voltar; Continuar; Pular por enquanto nas etapas opcionais; resumo ao salvar |
 | Exames | Enviar exame; Ver exame; Editar; Remover com confirmação e Desfazer |
 | Compartilhar | Autorizar acesso com prazo; Revogar; nova autorização aparece para o profissional |
@@ -94,5 +105,7 @@ O protótipo abre no layout web em telas a partir de 700 px e em coluna única n
 | HIV protegido | Campo separado; autorização sigilosa própria e desmarcada por padrão; ausência completa do campo sem permissão |
 
 ## Limites da demonstração
+
+O cartão, as consultas e as vacinas aparecem para o profissional com autorização de acesso à ficha. O pré-natalista autorizado a preencher a ficha pode registrar consultas e vacinas. A autorização de exames também é necessária para consultar ou selecionar o exame vinculado. No cartão, P soma partos vaginais e cesáreas. A data de atualização se refere aos dados salvos da ficha.
 
 As contas e permissões são simulações em memória. Os PDFs são enviados apenas ao serviço local para extração. O relatório organiza trechos do documento para conferência. O uso assistencial e as orientações do protótipo dependem de avaliação da equipe médica.
