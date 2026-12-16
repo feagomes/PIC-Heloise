@@ -19,10 +19,10 @@ function Prototype() {
     authError, setAuthError, notice, setViewMode, go, login, register, setRegister, formError,
     createAccount, user, patientId, ig, logout, startWizard, wizardStep, updateWizardDraft, isPatient,
     authorization, wizardDirty, wizardSequential, backFromWizard, saveWizard, removeMedicine,
-    setDocumentDraft, setDocumentId, openDocument, removeDocument, documentDraft, documentId, documentBack,
+    setDocumentDraft, editDocument, startDocument, openDocument, removeDocument, documentDraft, documentId, documentBack, doctors, savingDocument, recordsError,
     reports, retryReport, sendDocument, authorizations, now, share, setShare, authorize, revoke, symptoms,
     chooseSymptoms, showOrientation, orientation, setPatientEmergency, patients, search, setSearch,
-    choosePatient, setAuthorizations, patientEmergency, hasExpired, saveCareEntry,
+    choosePatient, expireAuthorization, patientEmergency, hasExpired, saveCareEntry,
   } = usePrototype()
 
   let screenContent
@@ -44,10 +44,10 @@ function Prototype() {
   else if (screen === 'emergency-card' && isPatient) screenContent = <EmergencyCardScreen patient={patient} ig={ig} go={go} />
   else if (screen === 'consultations' && isPatient) screenContent = <ConsultationsScreen patient={patient} go={go} openDocument={openDocument} saveCareEntry={saveCareEntry} />
   else if (screen === 'exams') screenContent = <ExamsScreen
-    setDocumentDraft={setDocumentDraft} setDocumentId={setDocumentId} patient={patient} go={go} openDocument={openDocument} removeDocument={removeDocument} reports={reports}
+    editDocument={editDocument} startDocument={startDocument} recordsError={recordsError} patient={patient} go={go} openDocument={openDocument} removeDocument={removeDocument} reports={reports}
   />
   else if (screen === 'exam-form') screenContent = <ExamFormScreen
-    formError={formError} documentDraft={documentDraft} setDocumentDraft={setDocumentDraft} documentId={documentId} go={go} sendDocument={sendDocument}
+    formError={formError} documentDraft={documentDraft} setDocumentDraft={setDocumentDraft} documentId={documentId} go={go} sendDocument={sendDocument} doctors={doctors} consultations={patient.consultations} savingDocument={savingDocument}
   />
   else if (screen === 'share') screenContent = <ShareScreen
     authorizations={authorizations} patientId={patientId} formError={formError} now={now} share={share} setShare={setShare} ig={ig} go={go} authorize={authorize} revoke={revoke}
@@ -65,7 +65,7 @@ function Prototype() {
     patients={patients} authorizations={authorizations} user={user} search={search} setSearch={setSearch} now={now} viewMode={viewMode} setViewMode={setViewMode} logout={logout} choosePatient={choosePatient}
   />
   else if (screen === 'summary' && patient) screenContent = <SummaryScreen
-    setAuthorizations={setAuthorizations} patientId={patientId} now={now} patientEmergency={patientEmergency} setPatientEmergency={setPatientEmergency} patient={patient} isPatient={isPatient} authorization={authorization} hasExpired={hasExpired} ig={ig} canEdit={canEdit} go={go} startWizard={startWizard} openDocument={openDocument} saveCareEntry={saveCareEntry}
+    expireAuthorization={expireAuthorization} patientId={patientId} now={now} patientEmergency={patientEmergency} setPatientEmergency={setPatientEmergency} patient={patient} isPatient={isPatient} authorization={authorization} hasExpired={hasExpired} ig={ig} canEdit={canEdit} go={go} startWizard={startWizard} openDocument={openDocument} saveCareEntry={saveCareEntry}
   />
   else if (screen === 'document-view') screenContent = <DocumentViewScreen
     documentId={documentId} documentBack={documentBack} patientEmergency={patientEmergency} patient={patient} isPatient={isPatient} authorization={authorization} go={go} reports={reports} retryReport={retryReport}

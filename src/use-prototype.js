@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { accountsSeed, gestationalAge, initialAuthorizations, initialPatients, localISO, obstetricInvalid, validPastDate } from './data.js'
+import { gestationalAge, initialAuthorizations, initialPatients, localISO, obstetricInvalid, validPastDate } from './data.js'
 import { uid, active, absoluteExpiry } from './shared.js'
 import { useDocuments } from './documents/use-documents.js'
 import { invalidDose } from './record/medicine-dose.js'
 import { otherOptions, selectedOther } from './record/other-options.js'
+import { prototypeRequest } from './prototype-request.js'
 import { loginOptions } from './account/login-options.js'
 
 export function usePrototype() {
-  const [accounts, setAccounts] = useState(accountsSeed)
   const [patients, setPatients] = useState(initialPatients)
   const [authorizations, setAuthorizations] = useState(initialAuthorizations)
   const [user, setUser] = useState(null)
@@ -74,37 +74,40 @@ export function usePrototype() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
   function flash(message, undo) { setToast({ message, undo }) }
-  function login(event) {
+  async function login(event) {
     event.preventDefault()
     if (!loginProfile) { setAuthError('Escolha o perfil acima para entrar.'); return }
-    const found = accounts.find(a => a.email.toLowerCase() === email.trim().toLowerCase() && a.password === password)
-    if (!found) { setAuthError('E-mail ou senha incorretos. Confira e tente de novo.'); return }
-    if (found.profile !== loginProfile) {
-      setAuthError({ correctProfile: loginOptions[found.profile] })
-      return
-    }
-    setAuthError(''); setNotice(''); setUser(found)
-    if (found.profile === 'patient') {
-      setPatientId(found.patientId)
-      const p = patients[found.patientId]
-      if (!p?.completed) { startWizard(found.patientId, p?.nextWizardStep || 1, 'home'); return }
-      go('home')
-    } else go('patients')
+    try {
+      const result = await prototypeRequest('login', { email, password, profile: loginProfile })
+      if (result.correctProfile) { setAuthError({ correctProfile: loginOptions[result.correctProfile] }); return }
+      const found = result.user
+      const currentPatients = { ...initialPatients(), ...result.patients }
+      setPatients(currentPatients)
+      setAuthorizations(result.authorizations)
+      setAuthError(''); setNotice(''); setFormError(''); setUser(found); setNow(Date.now())
+      if (found.profile === 'patient') {
+        const p = currentPatients[found.patientId]
+        setPatientId(found.patientId)
+        if (!p.completed) {
+          setWizardDraft(p); setWizardStep(p.nextWizardStep || 1); setWizardFrom('home'); go('wizard')
+          return
+        }
+        go('home')
+      } else go('patients')
+    } catch (error) { setAuthError(error.message) }
   }
-  function createAccount(event) {
+  async function createAccount(event) {
     event.preventDefault()
-    const name = register.name.trim(), address = register.email.trim().toLowerCase()
-    if (!name || !/^\S+@\S+\.\S+$/.test(address) || register.password.length < 6 || (register.profile === 'professional' && (!register.crm.trim() || !register.function))) {
-      setFormError('Preencha os dados obrigatórios. A senha precisa ter pelo menos 6 caracteres.'); return
-    }
-    if (accounts.some(a => a.email.toLowerCase() === address)) { setFormError('Este e-mail já tem conta. Entre ou use outro e-mail.'); return }
-    const id = uid()
-    const next = { id, name, email: address, password: register.password, profile: register.profile, function: register.profile === 'professional' ? register.function : null, crm: register.crm, patientId: register.profile === 'patient' ? id : null }
-    setAccounts(prev => [...prev, next])
-    if (register.profile === 'patient') setPatients(prev => ({ ...prev, [id]: { id, name, fullName: name, pregnancies: 1, babies: 'single', igMode: 'unknown', risk: '', blood: 'Não sei', health: [], infections: [], history: [], drugAllergies: [], medicines: [], documents: [], completed: false } }))
-    setEmail(address); setLoginProfile(next.profile); setPassword(''); setAuthError(''); setFormError(''); setNotice('Conta criada. Entre com o e-mail e a senha cadastrados.'); go('login')
+    try {
+      const account = await prototypeRequest('register', register)
+      setEmail(account.email); setLoginProfile(account.profile); setPassword(''); setAuthError(''); setFormError(''); setNotice('Conta criada. Entre com o e-mail e a senha cadastrados.'); go('login')
+    } catch (error) { setFormError(error.message) }
   }
-  function logout() { setUser(null); setPassword(''); setSearch(''); setToast(null); setPatientEmergency(false); go('login') }
+  async function logout() {
+    try { await prototypeRequest('logout', {}) }
+    catch (error) { setAuthError(error.message) }
+    finally { setUser(null); setPassword(''); setSearch(''); setToast(null); setPatientEmergency(false); go('login') }
+  }
   function startWizard(id, step = 1, from = 'record') {
     setToast(null)
     setPatientId(id); setWizardDraft(patients[id]); setWizardStep(step); setWizardFrom(from); go('wizard', !isPatient && Boolean(user))
@@ -132,7 +135,7 @@ export function usePrototype() {
     if (wizardStep === 9 && wizardDraft.medicines?.some(m => !m.name?.trim())) return 'Preencha o nome dos remédios adicionados ou remova os itens vazios.'
     return ''
   }
-  function saveWizard(skip = false) {
+  async function saveWizard(skip = false) {
     if (!isPatient && (!canEdit || !active(authorization, Date.now()))) { go('expired'); return }
     const missingDetail = Object.entries(otherOptions).find(([key, { detail }]) =>
       selectedOther(wizardDraft, key) && !wizardDraft[detail]?.trim())
@@ -147,13 +150,15 @@ export function usePrototype() {
     if (continueWizard && isPatient) draft.nextWizardStep = Math.max(patient.nextWizardStep || 1, wizardStep + 1)
     if (wizardStep === 9) draft.completed = true
     if (!isPatient) { draft.filledBy = user.name; draft.filledDate = localISO() }
+    try { await prototypeRequest('patients/' + patientId + '/record', draft) }
+    catch (error) { setFormError(error.message); return }
     setPatients(prev => ({ ...prev, [patientId]: draft }))
     setWizardDraft(draft)
     setFormError('')
     if (continueWizard) {
       setWizardStep(wizardStep + 1)
       window.scrollTo(0, 0)
-    } else { flash('Dados salvos nesta sessão'); go(isPatient ? 'record' : 'summary', !isPatient) }
+    } else { flash('Ficha salva'); go(isPatient ? 'record' : 'summary', !isPatient) }
   }
   function removeMedicine(item) {
     setModal({ title: 'Remover remédio?', body: { text: 'O remédio {name} será removido da ficha.', values: { name: item.name || '—' } }, confirm: 'Remover', action: () => {
@@ -162,53 +167,62 @@ export function usePrototype() {
       flash('Remédio removido', () => setWizardDraft(prev => ({ ...prev, medicines: [...(prev.medicines || []), item] })))
     } })
   }
-  function saveCareEntry(kind, draft) {
+  async function saveCareEntry(kind, draft) {
     if (!isPatient && (!canEdit || !active(authorization, Date.now()))) return 'Acesso expirado'
     if (!validPastDate(draft.date) || !draft.name.trim()) return 'Confira a data e preencha o nome.'
-    const entries = patient[kind] || []
-    const previous = entries.find(item => item.id === draft.id)
     const mayLink = isPatient || authorization?.exams
-    if (kind === 'consultations' && mayLink && draft.documentId && !patient.documents?.some(doc => doc.id === draft.documentId) && draft.documentId !== previous?.documentId) return 'Exame vinculado indisponível'
-    const entry = { id: previous?.id || uid(), date: draft.date, name: draft.name,
-      ...(kind === 'consultations' ? { documentId: mayLink ? draft.documentId || '' : previous?.documentId || '' } : { dose: draft.dose || '' }) }
-    setPatients(prev => {
-      const current = prev[patientId]
-      const records = current[kind] || []
-      return { ...prev, [patientId]: { ...current, [kind]: previous ? records.map(item => item.id === entry.id ? entry : item) : [...records, entry] } }
-    })
-    flash('Dados salvos nesta sessão')
+    if (kind === 'consultations') {
+      try { await saveVisit(draft, mayLink) } catch (error) { return error.message }
+    } else {
+      const entry = { ...draft, id: draft.id || uid() }
+      setPatients(prev => {
+        const current = prev[patientId]
+        const records = current[kind] || []
+        return { ...prev, [patientId]: { ...current, [kind]: draft.id ? records.map(item => item.id === entry.id ? entry : item) : [...records, entry] } }
+      })
+    }
+    flash(kind === 'consultations' ? 'Consulta salva' : 'Dados salvos nesta sessão')
     return ''
   }
-  function authorize(event) {
+  async function authorize(event) {
     event.preventDefault()
-    const professional = accounts.find(a => a.email.toLowerCase() === share.email.trim().toLowerCase() && a.profile === 'professional')
-    if (!professional) { setFormError('Profissional não encontrado. Use um e-mail de profissional cadastrado.'); return }
-    if (!share.ficha && !share.exams) { setFormError('Escolha pelo menos uma informação para compartilhar.'); return }
-    if (share.permission === 'edit' && professional.function !== 'prenatal') { setFormError('Este profissional atua na urgência e só pode receber acesso para ver.'); return }
     const currentTime = Date.now()
     const duration = share.duration === '24h' ? 86400000 : share.duration === '7d' ? 7*86400000 : Math.max(86400000, (gestationalAge(patient)?.dueTimestamp || currentTime + 280*86400000) - currentTime)
-    const a = { id: uid(), patientId, professionalEmail: professional.email, professionalName: professional.name, permission: share.permission, expiresAt: currentTime + duration, ficha: share.ficha, exams: share.exams, confidential: share.confidential && share.ficha }
-    setAuthorizations(prev => [...prev.filter(old => !(old.patientId === patientId && old.professionalEmail === professional.email)), a])
-    setNow(currentTime)
-    setFormError(''); setShare({ email: '', permission: 'read', duration: '24h', ficha: true, exams: true, confidential: false }); flash({ text: 'Acesso autorizado até {date}', values: { date: absoluteExpiry(a.expiresAt) } })
+    const expiresAt = currentTime + duration
+    try {
+      const grants = await prototypeRequest('sharing', { ...share, professionalEmail: share.email, expiresAt })
+      setAuthorizations(grants)
+      setNow(currentTime)
+      setFormError(''); setShare({ email: '', permission: 'read', duration: '24h', ficha: true, exams: true, confidential: false }); flash({ text: 'Acesso autorizado até {date}', values: { date: absoluteExpiry(expiresAt) } })
+    } catch (error) { setFormError(error.message) }
   }
-  function revoke(a) { setModal({ title: 'Revogar acesso?', body: { text: '{name} deixará de ver os dados imediatamente.', values: { name: a.professionalName } }, confirm: 'Revogar', action: () => { setAuthorizations(prev => prev.filter(x => x.id !== a.id)); setModal(null); flash('Acesso revogado') } }) }
-  const { documentDraft, setDocumentDraft, documentId, setDocumentId, documentBack, openDocument, sendDocument, removeDocument, reports, retryReport } =
-    useDocuments({ patient, patientId, isPatient, setPatients, setFormError, setModal, flash, go })
+  function revoke(a) { setModal({ title: 'Revogar acesso?', body: { text: '{name} deixará de ver os dados imediatamente.', values: { name: a.professionalName } }, confirm: 'Revogar', action: async () => {
+    setModal(null)
+    try { setAuthorizations(await prototypeRequest('sharing', { remove: a.id })); flash('Acesso revogado') }
+    catch (error) { flash(error.message) }
+  } }) }
+  async function expireAuthorization() {
+    try { setAuthorizations(await prototypeRequest('sharing', { remove: authorization.id })); go('expired') }
+    catch (error) { flash(error.message) }
+  }
+  const { documentDraft, setDocumentDraft, documentId, documentBack, openDocument, editDocument, startDocument,
+    sendDocument, removeDocument, reports, retryReport, documents, consultations, doctors, saveVisit, savingDocument, recordsError } =
+    useDocuments({ patientId, user, canRead: Boolean(user && (isPatient || authorization)), isPatient, setFormError, setModal, flash, go })
+  const visiblePatient = patient && { ...patient, documents, consultations }
 
   function chooseSymptoms(item) { setSymptoms(prev => item === 'Nenhum dos anteriores' ? (prev.includes(item) ? [] : [item]) : prev.includes(item) ? prev.filter(x => x !== item) : [...prev.filter(x => x !== 'Nenhum dos anteriores'), item]) }
   function showOrientation() { setOrientation(symptoms.some(x => ['Sangramento', 'Redução de movimentos do bebê'].includes(x)) ? 'red' : symptoms.some(x => ['Dor de cabeça forte', 'Inchaço súbito'].includes(x)) ? 'orange' : 'green'); go('orientation') }
   function choosePatient(id) { setPatientId(id); const ok = authorizations.some(a => a.patientId === id && a.professionalEmail === user.email && active(a, Date.now())); go(ok ? 'summary' : 'expired') }
 
   return {
-    screen, toast, setToast, modal, setModal, viewMode, canEdit, wizardDraft, patient, email,
+    screen, toast, setToast, modal, setModal, viewMode, canEdit, wizardDraft, patient: visiblePatient, email,
     setEmail, loginProfile, setLoginProfile, password, setPassword, showPassword, setShowPassword,
     authError, setAuthError, notice, setViewMode, go, login, register, setRegister, formError,
     createAccount, user, patientId, ig, logout, startWizard, wizardStep, updateWizardDraft, isPatient,
     authorization, wizardDirty, wizardSequential, backFromWizard, saveWizard, removeMedicine,
-    setDocumentDraft, setDocumentId, openDocument, removeDocument, documentDraft, documentId, documentBack,
+    setDocumentDraft, editDocument, startDocument, openDocument, removeDocument, documentDraft, documentId, documentBack, doctors, savingDocument, recordsError,
     reports, retryReport, sendDocument, authorizations, now, share, setShare, authorize, revoke, symptoms,
     chooseSymptoms, showOrientation, orientation, setPatientEmergency, patients, search, setSearch,
-    choosePatient, setAuthorizations, patientEmergency, hasExpired, saveCareEntry,
+    choosePatient, expireAuthorization, patientEmergency, hasExpired, saveCareEntry,
   }
 }

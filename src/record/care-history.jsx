@@ -9,16 +9,21 @@ export function CareHistory({ entries = [], kind, editable, documents = [], open
   const consultation = kind === 'consultations'
   const [draft, setDraft] = useState(null)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const selectedExam = consultation && openDocument && documents.find(doc => doc.id === draft?.documentId)
   const setField = (key, value) => {
     setError('')
     setDraft(current => ({ ...current, [key]: value }))
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
-    const failure = saveEntry(kind, draft)
-    if (failure) setError(failure)
-    else setDraft(null)
+    if (saving) return
+    setSaving(true)
+    try {
+      const failure = await saveEntry(kind, draft)
+      if (failure) setError(failure)
+      else setDraft(null)
+    } finally { setSaving(false) }
   }
   return <section className="surface care-history" aria-label={t(consultation ? 'Consultas de pré-natal' : 'Vacinas')}>
     <div className="care-history-header"><h2>{t(consultation ? 'Consultas de pré-natal' : 'Vacinas')}</h2>
@@ -40,13 +45,13 @@ export function CareHistory({ entries = [], kind, editable, documents = [], open
         <FilePreview document={selectedExam} />
       </div>}
       {!consultation && <Field optional id="vaccine-dose" label="Dose aplicada"><input id="vaccine-dose" className="text-input" value={draft.dose || ''} maxLength={60} onChange={e => setField('dose', e.target.value)} /></Field>}
-      <div className="button-row"><button type="button" className="secondary" onClick={() => setDraft(null)}>{t('Cancelar')}</button><button className="primary" type="submit">{t('Salvar dados')}</button></div>
+      <div className="button-row"><button type="button" disabled={saving} className="secondary" onClick={() => setDraft(null)}>{t('Cancelar')}</button><button className="primary" disabled={saving} type="submit">{t('Salvar dados')}</button></div>
     </LocalizedForm>}
     {entries.length ? <ul>{[...entries].sort((a, b) => b.date.localeCompare(a.date)).map(entry => {
-      const doc = openDocument && documents.find(item => item.id === entry.documentId)
+      const linked = openDocument ? documents.filter(item => (entry.documentIds || [entry.documentId]).includes(item.id)) : []
       return <li className="section-row" key={entry.id}><div className="min-w-0"><strong>{entry.name}</strong><p>{formatDate(entry.date)}{entry.dose && ` · ${entry.dose}`}</p>
-        {doc && <button className="mini-link min-h-12 text-left" onClick={() => openDocument(doc.id)}>{t('Ver exame vinculado: {name}', { name: doc.name })}</button>}
-        {openDocument && entry.documentId && !doc && <p>{t('Exame vinculado indisponível')}</p>}
+        {linked.map(doc => <div key={doc.id}><button className="mini-link min-h-12 text-left" onClick={() => openDocument(doc.id)}>{t('Ver exame vinculado: {name}', { name: doc.name })}</button></div>)}
+        {openDocument && entry.documentId && !linked.length && <p>{t('Exame vinculado indisponível')}</p>}
       </div>{editable && !draft && <button className="text-action" aria-label={t('Editar {section}', { section: entry.name })} onClick={() => { setError(''); setDraft(entry) }}>{t('Editar')}</button>}</li>
     })}</ul> : <p className="help-text">{t(consultation ? 'Nenhuma consulta registrada.' : 'Nenhuma vacina registrada.')}</p>}
   </section>

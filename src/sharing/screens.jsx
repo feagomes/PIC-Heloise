@@ -23,7 +23,7 @@ export function ShareScreen({ authorizations, patientId, formError, now, share, 
       <div className="surface"><h2 className="font-bold">{t("O que o profissional vai ver")}</h2><CheckRow label="Ficha completa" checked={share.ficha} onChange={v => setShare({ ...share, ficha: v, confidential: v ? share.confidential : false })} /><CheckRow label="Exames" checked={share.exams} onChange={v => setShare({ ...share, exams: v })} /><div className="subsection"><CheckRow label="Incluir informações sigilosas" checked={share.confidential} disabled={!share.ficha} onChange={v => setShare({ ...share, confidential: v })} /><p className="field-help">{t("Inclui o campo de HIV. Marque ficha completa para habilitar.")}</p></div>
         {share.ficha && <p className="field-help">{t('A ficha inclui o cartão de emergência, as consultas e as vacinas.')}</p>}
         <p className="help-text mt-3">{t(share.ficha ? 'Ficha completa' : 'Ficha não incluída')} · {t(share.exams ? 'Exames' : 'Exames não incluídos')} · {t(share.confidential ? 'Dados sigilosos incluídos' : 'Dados sigilosos não incluídos')}</p></div>
-      <Notice icon={ShieldCheck}>{t("Seus dados de saúde são sensíveis. Você controla quem acessa, o que acessa e até quando. Este é um protótipo sem armazenamento permanente.")}</Notice></LocalizedForm></div>
+      <Notice icon={ShieldCheck}>{t("Você decide quem tem acesso, quais dados pode ver e até quando.")}</Notice></LocalizedForm></div>
     <section className="share-access"><h2 className="section-title">{t("Acessos ativos")}</h2>{authorizations.filter(a => a.patientId === patientId && active(a, now)).length ? authorizations.filter(a => a.patientId === patientId && active(a, now)).map(a => <div className="surface" key={a.id}><strong>{a.professionalName}</strong><p className="help-text">{a.professionalEmail}</p><p>{t(a.permission === 'edit' ? 'Ver e preencher a ficha' : 'Somente ver')} · {[a.ficha && 'Ficha', a.exams && 'Exames', a.confidential && 'dados sigilosos'] .filter(Boolean).map(label => t(label)).join(', ')}</p><p className="help-text">{t('Até')} {absoluteExpiry(a.expiresAt)} · {remaining(a.expiresAt, now, t)}</p><button className="secondary wide mt-3" onClick={() => revoke(a)}>{t('Revogar')}</button></div>) : <div className="empty-state"><LockKeyhole /><strong>{t("Nenhum acesso ativo.")}</strong>{t("Autorize um profissional acima quando precisar.")}</div>}</section>
   </main><footer className="action-footer"><button className="primary wide" type="submit" form="share-form">{t("Autorizar acesso")}</button></footer></div>
 }
@@ -37,7 +37,7 @@ export function PatientsScreen({ patients, authorizations, user, search, setSear
     </main><ViewSwitch mode={viewMode} onToggle={() => setViewMode(mode => mode === 'web' ? 'mobile' : 'web')} /></div>
 }
 
-export function SummaryScreen({ setAuthorizations, patientId, now, patientEmergency, setPatientEmergency, patient, isPatient, authorization, hasExpired, ig, canEdit, go, startWizard, openDocument, saveCareEntry }) {
+export function SummaryScreen({ expireAuthorization, patientId, now, patientEmergency, setPatientEmergency, patient, isPatient, authorization, hasExpired, ig, canEdit, go, startWizard, openDocument, saveCareEntry }) {
   const t = useInterfaceText()
 
     if (hasExpired && !patientEmergency) return null
@@ -72,7 +72,7 @@ export function SummaryScreen({ setAuthorizations, patientId, now, patientEmerge
         </div><section><h2 className="section-title">{t("Exames")}</h2>{allowExams ? patient.documents?.length ? patient.documents.map(doc => <button key={doc.id} className="list-row" onClick={() => openDocument(doc.id)}><FileText size={21} /><span><strong>{doc.name}</strong><small>{formatDate(doc.date)} · {doc.result || t('Sem resultado curto')}</small></span><ChevronRight size={18} /></button>) : <p className="muted">{t("Nenhum exame enviado.")}</p> : <Notice icon={LockKeyhole}>{t("Exames: Não compartilhado pela paciente.")}</Notice>}
         {!own && canEdit && allowFicha && <button className="primary wide mt-6" onClick={() => startWizard(patientId, 1, 'summary')}>{t('Preencher ficha com a paciente')}</button>}
         {!own && allowFicha && <CareHistory kind="consultations" entries={patient.consultations} editable={canEdit} documents={allowExams ? patient.documents : []} openDocument={allowExams ? openDocument : undefined} saveEntry={saveCareEntry} />}
-        </section></div>{!own && <button className="ghost wide mt-4" onClick={() => { setAuthorizations(prev => prev.map(a => a.id === authorization.id ? { ...a, expiresAt: Date.now()-1 } : a)); go('expired') }}>{t('Simular expiração')} <span className="sr-only">{t("do protótipo")}</span></button>}
+        </section></div>{!own && <button className="ghost wide mt-4" onClick={expireAuthorization}>{t('Simular expiração')} <span className="sr-only">{t("do protótipo")}</span></button>}
       </main></div>
 }
 

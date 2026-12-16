@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import sharp from 'sharp'
 import { generateDocumentReport } from '../src/reports/agent.js'
 
 test('lê duas páginas só com imagens e mantém números, vírgulas e mcg/mg distintos', async () => {
@@ -35,4 +36,32 @@ test('lê duas páginas só com imagens e mantém números, vírgulas e mcg/mg d
     assert.equal(heartRate.needsReview, true)
     assert.ok(sentToOllama.every(item => item.id !== heartRate.id))
   }
+})
+
+for (const variant of ['inclinada', 'exif']) {
+  test(`lê doses e unidades da foto ${variant} sem alterar os valores`, async () => {
+    const bytes = await readFile(new URL(`./fixtures/laudo-foto-${variant}.jpg`, import.meta.url))
+    let sentToOllama
+    const report = await generateDocumentReport(bytes, {
+      type: 'image/jpeg',
+      select: async candidates => {
+        sentToOllama = candidates
+        return { lineIds: [] }
+      },
+    })
+    assert.equal(report.pagesWithoutText, 0)
+    assert.ok(report.excerpts.every(item => item.ocr && item.page === 1))
+    assert.deepEqual(report.excerpts.filter(item => item.section === 'medicines').map(item => item.text), [
+      'Medicação: Exemplo A - 25 mcg', 'Medicação: Exemplo B - 0,05 mg',
+      'Medicação: Exemplo C - 125 mcg', 'Medicação: Exemplo D - 2,5 mg',
+    ])
+    assert.ok(report.excerpts.every(item => !item.needsReview || !sentToOllama.some(candidate => candidate.id === item.id)))
+  })
+}
+
+test('foto em branco devolve erro de leitura sem gerar relatório', async () => {
+  const bytes = await sharp({ create: { width: 480, height: 640, channels: 3, background: 'white' } }).png().toBuffer()
+  await assert.rejects(generateDocumentReport(bytes, { type: 'image/png' }), {
+    status: 422, message: 'Não foi possível ler a foto. Envie uma imagem mais nítida.',
+  })
 })

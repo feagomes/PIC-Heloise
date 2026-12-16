@@ -78,6 +78,7 @@ export function reportCandidates(lines) {
     const item = { ...line, section }
     if (section === 'findings' && (fetus || vessel)) item.context = [fetus, vessel].filter(Boolean).join(' · ')
     if (line.ocr && (
+      (section === 'medicines' && /\d/.test(matchText) && !/\d\s*(?:mcg|mg|[µμ]g|g|ml|ui|gotas?|comprimidos?)\b/i.test(visibleText)) ||
       (/^(?:fcf|frequencia cardiaca)/.test(label) && !/\bbpm\b|batimentos por minuto/.test(matchText)) ||
       /[+±]\s*\d+(?:[,.]\d+)?\s*%/.test(matchText)
     )) item.needsReview = true

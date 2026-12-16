@@ -16,10 +16,11 @@ Registre aqui decisões em aberto e atualize o item quando houver uma resposta d
 ## Ficha obstétrica
 
 - [ ] Validar com a equipe a apresentação de G-P-A no cartão e o conjunto de condições que devem aparecer. O protótipo soma partos vaginais e cesáreas em P e mostra as condições registradas na ficha.
-- [ ] Definir se consultas e vacinas precisam de identificação profissional padronizada, comprovante e histórico de retificações em uma versão persistente. O protótipo registra em memória e aceita o nome digitado.
+- [ ] Definir identificação profissional padronizada, comprovante e histórico de retificações. As consultas têm persistência e aceitam o nome digitado. As vacinas ainda ficam na sessão.
 
 - [ ] Revisar com a equipe as explicações de termos clínicos e as regras usadas no protótipo antes de qualquer uso assistencial.
 - [ ] Confirmar quais unidades de dose precisam de opção própria além de mcg, mg, g, mL, UI, gotas e comprimidos. O formulário tem uma opção para copiar outra unidade da receita e mantém escritos os valores registrados.
+- [ ] **Ideia futura, a avaliar com a equipe clínica:** sugerir a unidade quando a paciente informar só o número (por exemplo, `250`) e sinalizar possível divergência quando já houver `mcg` ou `mg`, preservando a unidade digitada. Antes de decidir pelo preenchimento sugerido, definir fontes validadas, apresentação do medicamento e como confirmar a unidade na receita.
 - [ ] Revisar a ficha livre de “Outro” com a equipe e decidir se algum termo informado deve virar opção da lista. Definir como tratar menções sensíveis em texto livre e anexos. A permissão de dados sigilosos do protótipo cobre o campo de HIV, não classifica automaticamente texto ou arquivos.
 - [ ] Identificar a tela e o caminho que geraram o recorte com duas linhas rosas. O recorte não permite vincular o erro a um componente específico. A revisão do formulário retirou campos de detalhe inativos e ajustou a quebra de texto em telas estreitas.
 

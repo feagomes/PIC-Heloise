@@ -45,6 +45,10 @@ export const accountsSeed = [
   { name: 'Clara', email: 'clara@email.com', password: '123456', profile: 'patient', patientId: 'clara' },
   { name: 'Dr. José Gomes', email: 'jose@email.com', password: '123456', profile: 'professional', function: 'prenatal', crm: 'CRM 12345' },
   { name: 'Dra. Ana Ribeiro', email: 'ana@email.com', password: '123456', profile: 'professional', function: 'emergency', crm: 'CRM 67890' },
+  { name: 'Lia', email: 'lia@demo.pic', password: '123456', profile: 'patient', patientId: 'PAC-01' },
+  { name: 'Nara', email: 'nara@demo.pic', password: '123456', profile: 'patient', patientId: 'PAC-02' },
+  { name: 'Bia', email: 'bia@demo.pic', password: '123456', profile: 'patient', patientId: 'PAC-03' },
+  { name: 'Dra. Cecília Modelo Alves', email: 'cecilia@demo.pic', password: '123456', profile: 'professional', function: 'prenatal', crm: 'DEMO-001' },
 ]
 
 export function localISO(date = new Date()) {
@@ -158,7 +162,7 @@ export function initialPatients() {
       infections: [], hiv: 'Não informado', history: [], allergyKind: 'medication',
       drugAllergies: [{ id: 'al1', name: 'Dipirona', reaction: 'Inchaço no rosto ou na garganta', otherReaction: '' }], otherAllergy: '',
       medicines: [{ id: 'med1', name: 'Levotiroxina', doseAmount: '50', doseUnit: 'mcg', frequency: '1 vez ao dia', photo: null }],
-      documents: [{ id: 'doc1', name: 'Ultrassom obstétrico', date: daysAgo(115), result: 'Idade gestacional: 8 semanas', fileName: 'laudo-ultrassom.pdf', url: null, type: 'application/pdf' }],
+      documents: [],
       completed: true, filledBy: 'Dr. José Gomes', filledDate: '2026-10-20',
     },
     mariana: {

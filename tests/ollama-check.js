@@ -17,6 +17,18 @@ samples.push({
   ],
   forbidden: 'Gestante Exemplo OCR',
 })
+for (const variant of ['inclinada', 'exif']) samples.push({
+  name: `foto simulada (${variant}) com doses`,
+  pdf: await readFile(new URL(`./fixtures/laudo-foto-${variant}.jpg`, import.meta.url)),
+  type: 'image/jpeg',
+  expected: [
+    { page: 1, text: 'Exemplo A - 25 mcg' },
+    { page: 1, text: 'Exemplo B - 0,05 mg' },
+    { page: 1, text: 'Exemplo C - 125 mcg' },
+    { page: 1, text: 'Exemplo D - 2,5 mg' },
+  ],
+  forbidden: 'Gestante Exemplo OCR',
+})
 if (process.argv[2]) samples.push({
   name: 'laudo obstétrico fictício entregue',
   pdf: await readFile(process.argv[2]),
@@ -34,7 +46,7 @@ if (process.argv[2]) samples.push({
 
 for (const sample of samples) {
   const start = performance.now()
-  const result = await generateDocumentReport(sample.pdf)
+  const result = await generateDocumentReport(sample.pdf, { type: sample.type })
   for (const { page, text, section, context } of sample.expected) {
     assert.ok(result.excerpts.some(item => item.page === page && item.text.includes(text) &&
       (!section || item.section === section) && (!context || item.context === context)), `${sample.name}: esperado na página ${page}: ${text}`)
