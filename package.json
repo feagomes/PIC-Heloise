@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "translate": "node src/web/i18n/generate.js",
     "test": "node --test",
     "test:ollama": "node tests/ollama-check.js",
     "preview": "vite preview --host 127.0.0.1",
     "test:database": "node tests/database-check.js"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
     "@tesseract.js-data/por": "^1.0.0",
     "lucide-react": "^0.468.0",
     "pdfjs-dist": "^6.5.438",
@@ -22,9 +26,8 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.0.0",
     "@vitejs/plugin-react": "^4.3.0",
-    "tailwindcss": "^4.0.0",
+    "google-translate-api-x": "^10.7.3",
     "vite": "^6.4.6"
   }
 }

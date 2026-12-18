@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { initialPatients } from '../src/data.js'
-import { doseFields, formatDose, invalidDose } from '../src/record/medicine-dose.js'
-import { recordOptions, selectedOther } from '../src/record/other-options.js'
+import { initialPatients } from '../src/shared.js'
+import { doseFields, formatDose, invalidDose } from '../src/web/record/options.js'
+import { recordOptions, selectedOther } from '../src/web/record/options.js'
 
 test('preserva mcg e mg como unidades distintas sem inferir uma unidade', () => {
   const medicine = initialPatients().clara.medicines[0]

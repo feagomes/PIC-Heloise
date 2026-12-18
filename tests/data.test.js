@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { clinicalAlerts, emergencyParity, gestationalAge, initialPatients, obstetricError, obstetricFields, validPastDate } from '../src/data.js'
+import { clinicalAlerts, emergencyParity, gestationalAge, initialPatients, obstetricError, obstetricFields, validPastDate } from '../src/shared.js'
 
 const p = { igMode: 'ultrasound', lastPeriod: '2026-01-01', ultrasoundDate: '2026-02-01', ultrasoundWeeks: 8, ultrasoundDays: 2 }
 assert.equal(gestationalAge(p, '2026-02-08').totalDays, 65)

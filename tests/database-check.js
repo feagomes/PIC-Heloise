@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { db } from '../src/server/database.js'
+import { db } from '../src/api/database.js'
 
 const base = process.env.PIC_TEST_URL || 'http://127.0.0.1:5173'
 const upload = randomUUID()

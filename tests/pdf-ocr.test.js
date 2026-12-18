@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import sharp from 'sharp'
-import { generateDocumentReport } from '../src/reports/agent.js'
+import { generateDocumentReport } from '../src/api/reports/agent.js'
 
 test('lê duas páginas só com imagens e mantém números, vírgulas e mcg/mg distintos', async () => {
   const bytes = await readFile(new URL('./fixtures/laudo-obstetrico-escaneado.pdf', import.meta.url))

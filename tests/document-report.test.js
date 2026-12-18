@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import { generateDocumentReport, maxPdfBytes } from '../src/reports/agent.js'
-import { documentReportMiddleware } from '../src/reports/middleware.js'
+import { generateDocumentReport, maxPdfBytes } from '../src/api/reports/agent.js'
+import { documentReportMiddleware } from '../src/api/routes.js'
 import { makePdf, obstetricFormats } from './fixtures/pdf.js'
 
 test('interpreta layouts variados sem misturar fetos, vasos ou datas de referência', async () => {

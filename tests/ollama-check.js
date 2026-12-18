@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { generateDocumentReport } from '../src/reports/agent.js'
+import { generateDocumentReport } from '../src/api/reports/agent.js'
 import { makePdf, obstetricFormats, syntheticCases } from './fixtures/pdf.js'
 
 const samples = [...syntheticCases, ...obstetricFormats.map(sample => ({ ...sample, pdf: makePdf(...sample.pages) }))]
