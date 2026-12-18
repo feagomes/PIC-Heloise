@@ -8,7 +8,7 @@ const upload = randomUUID()
 const consultation = randomUUID()
 const photo = process.argv.includes('--photo')
 const fileName = photo ? 'laudo-foto-inclinada.jpg' : 'laudo-obstetrico-escaneado.pdf'
-const bytes = await readFile(new URL('../tests/fixtures/' + fileName, import.meta.url))
+const bytes = await readFile(new URL('./fixtures/' + fileName, import.meta.url))
 
 async function request(path, cookie, input) {
   const headers = cookie ? { Cookie: cookie } : {}
