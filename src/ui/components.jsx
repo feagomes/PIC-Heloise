@@ -1,5 +1,5 @@
 import { useInterfaceText } from './language.jsx'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Monitor, Smartphone } from 'lucide-react'
 
 export function ScreenHeader({ title, subtitle, onBack, action, translateTitle = true }) {
@@ -13,6 +13,28 @@ export function ScreenHeader({ title, subtitle, onBack, action, translateTitle =
 
 export function Notice({ tone = 'info', icon: Icon = AlertCircle, children }) {
   return <div className={`inline-notice ${tone}`} role={tone === 'error' ? 'alert' : 'status'}><Icon size={18} aria-hidden="true" /><span>{children}</span></div>
+}
+
+export function ConfirmationDialog({ modal, onClose }) {
+  const t = useInterfaceText()
+  const ref = useRef(null)
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  return <dialog ref={ref} className="sheet-backdrop" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-body"
+    onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === event.currentTarget) onClose() }}>
+    <div className="sheet">
+      <h2 id="confirm-title">{t(modal.title)}</h2>
+      <p id="confirm-body" className="mb-5">{t(modal.body)}</p>
+      <div className="button-row">
+        <button className="secondary" onClick={onClose}>{t('Cancelar')}</button>
+        <button className="danger-button" onClick={modal.action}>{t(modal.confirm)}</button>
+      </div>
+    </div>
+  </dialog>
 }
 
 export function Field({ label, optional, id, help, error, children }) {

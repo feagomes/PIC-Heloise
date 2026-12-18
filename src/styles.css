@@ -155,6 +155,20 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .text-action { color: var(--rosa-acao-escuro); font-weight: 700; min-height: 48px; padding: 8px; white-space: nowrap; }
 .accordion-trigger { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 56px; text-align: left; gap: 12px; font-weight: 700; }
 .accordion-trigger small { color: var(--texto-secundario); font-size: 15px; font-weight: 400; }
+.record-edit-history h2 { font-weight: 700; }
+.record-edit-history summary { list-style: none; cursor: pointer; }
+.record-edit-history summary::-webkit-details-marker { display: none; }
+.record-edit-history summary > svg { flex: none; color: var(--sucesso); }
+.record-edit-history[open] summary > svg { rotate: 180deg; }
+.record-edit-latest { display: block; margin-top: 4px; }
+.record-edit-history[open] .record-edit-latest { display: none; }
+.record-edit-stamp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 15px; overflow-wrap: anywhere; }
+.record-edit-stamp time { color: var(--texto-secundario); font-weight: 400; }
+.record-timeline { position: relative; border-top: 1px solid var(--rosa-borda); margin: 5px 0 3px; padding: 12px 0 0 21px; }
+.record-timeline::before { content: ''; position: absolute; inset: 22px auto 12px 5px; border-left: 2px solid var(--sucesso); }
+.record-timeline li { position: relative; min-height: 27px; padding-bottom: 9px; }
+.record-timeline li:not(.record-timeline-more)::before { content: ''; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--sucesso); }
+.record-timeline .record-timeline-more { min-height: auto; padding: 0; color: var(--sucesso); font-weight: 700; }
 .alert-line { padding: 10px 12px; display: flex; align-items: flex-start; gap: 9px; font-size: 15px; line-height: 1.38; border-radius: 10px; margin: 5px 0; }
 .alert-line svg { flex: none; margin-top: 1px; }
 .alert-line.red { color: var(--grave); background: var(--grave-fundo); }
@@ -168,7 +182,9 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .key-grid > div:last-child { border-right: 0; }
 .key-grid small { display: block; font-size: 13px; color: var(--texto-secundario); }
 .key-grid strong { font-size: 17px; }
-.sheet-backdrop { position: fixed; inset: 0; background: #321a2780; z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; }
+.sheet-backdrop[open] { display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop::backdrop { background: #321a2780; }
 .sheet { width: min(100%, 400px); background: var(--fundo); border-radius: 20px 20px 0 0; padding: 23px 22px max(22px, env(safe-area-inset-bottom)); max-height: 85dvh; overflow: auto; }
 .sheet h2 { font: 600 22px/1.2 'Fraunces', Georgia, serif; margin: 0 0 8px; }
 .toast { position: fixed; bottom: 94px; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 390px); z-index: 80; background: var(--texto); color: white; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; box-shadow: 0 8px 28px #3A1F2B33; }
@@ -225,6 +241,10 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .view-web .home-link, .view-web .record-grid .section-row, .view-web .patients-screen .list-row { background: var(--superficie); border: 1px solid var(--rosa-borda); border-radius: 14px; padding: 16px; }
   .view-web .home-link:hover, .view-web .patients-screen .list-row:hover { background: var(--rosa-claro); }
   .view-web .home-link { min-height: 105px; }
+  .view-web .home-sign-out { grid-column: 1 / -1; justify-self: center; width: calc((100% - 14px) / 2); }
+  .view-web .record-edit-history { max-width: none; margin-top: 0; }
+  .view-web .sheet-backdrop[open] { align-items: center; }
+  .view-web .sheet { border-radius: 20px; }
   .view-web .record-grid { margin-block: 14px; }
   .view-web .record-grid .section-row:nth-child(-n+2) { border-inline-start: 4px solid var(--rosa-acao); }
   .view-web .patients-screen .list-row { margin-bottom: 12px; }
@@ -237,6 +257,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 @media (min-width: 700px) and (max-width: 920px) {
   .view-web .home-menu { grid-template-columns: minmax(0, 1fr); }
+  .view-web .home-sign-out { width: 100%; }
   .view-web .document-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 360px) {

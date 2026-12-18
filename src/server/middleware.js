@@ -1,5 +1,5 @@
 import { prepareDatabase } from './database.js'
-import { changeAccess, closeSession, currentUser, getAccess, httpError, registerAccount, savePatient, sessionState, signIn } from './session.js'
+import { changeAccess, closeSession, currentUser, getAccess, httpError, recordHistory, registerAccount, savePatient, sessionState, signIn } from './session.js'
 import { listRecords, queueReport, readExam, saveConsultation, saveExam, setRemoved } from './records.js'
 
 function json(res, status, data) {
@@ -55,14 +55,14 @@ export async function prototypeMiddleware(req, res, next) {
     if (!access) throw httpError(403, 'Acesso expirado')
     const owner = user.profile === 'patient' && user.patientId === patientId
     if (method === 'GET' && action === 'records') return json(res, 200, await listRecords(patientId, owner ? access : { ...access, hideReports: true }))
+    if (method === 'GET' && action === 'record' && owner) return json(res, 200, await recordHistory(patientId))
     if (method === 'GET' && action === 'exams' && operation === 'file' && access.exams) {
       const exam = await readExam(patientId, id)
       res.writeHead(200, { 'Content-Type': exam.type, 'Content-Length': exam.arquivo.length, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' })
       return res.end(exam.arquivo)
     }
     if (method === 'POST' && action === 'record' && access.ficha && access.permission === 'edit') {
-      await savePatient(user, patientId, await readBody(req))
-      return json(res, 200, {})
+      return json(res, 200, await savePatient(user, patientId, await readBody(req)))
     }
     if (method === 'POST' && action === 'visits' && access.ficha && access.permission === 'edit') {
       await saveConsultation(patientId, access, await readBody(req))

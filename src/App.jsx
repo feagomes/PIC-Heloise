@@ -1,4 +1,5 @@
 import { InterfaceLanguage, AppHeader, useInterfaceText } from './ui/language.jsx'
+import { ConfirmationDialog } from './ui/components.jsx'
 import { usePrototype } from './use-prototype.js'
 import { LoginScreen, RegisterScreen } from './account/screens.jsx'
 import { HomeScreen, RecordScreen, EmergencyCardScreen, ConsultationsScreen } from './patient/screens.jsx'
@@ -17,7 +18,7 @@ function Prototype() {
     screen, toast, setToast, modal, setModal, viewMode, canEdit, wizardDraft, patient, email,
     setEmail, loginProfile, setLoginProfile, password, setPassword, showPassword, setShowPassword,
     authError, setAuthError, notice, setViewMode, go, login, register, setRegister, formError,
-    createAccount, user, patientId, ig, logout, startWizard, wizardStep, updateWizardDraft, isPatient,
+    createAccount, user, patientId, ig, confirmLogout, startWizard, wizardStep, updateWizardDraft, isPatient,
     authorization, wizardDirty, wizardSequential, backFromWizard, saveWizard, removeMedicine,
     setDocumentDraft, editDocument, startDocument, openDocument, removeDocument, documentDraft, documentId, documentBack, doctors, savingDocument, recordsError,
     reports, retryReport, sendDocument, authorizations, now, share, setShare, authorize, revoke, symptoms,
@@ -33,13 +34,13 @@ function Prototype() {
     showPassword={showPassword} setShowPassword={setShowPassword} register={register} setRegister={setRegister} formError={formError} go={go} createAccount={createAccount}
   />
   else if (screen === 'home') screenContent = <HomeScreen
-    user={user} patientId={patientId} viewMode={viewMode} setViewMode={setViewMode} patient={patient} ig={ig} go={go} logout={logout} startWizard={startWizard}
+    user={user} patientId={patientId} viewMode={viewMode} setViewMode={setViewMode} patient={patient} ig={ig} go={go} confirmLogout={confirmLogout} startWizard={startWizard}
   />
   else if (screen === 'wizard' && wizardDraft && canEdit) screenContent = <WizardScreen
     wizardStep={wizardStep} wizardDraft={wizardDraft} updateWizardDraft={updateWizardDraft} formError={formError} patient={patient} isPatient={isPatient} authorization={authorization} wizardDirty={wizardDirty} wizardSequential={wizardSequential} backFromWizard={backFromWizard} saveWizard={saveWizard} removeMedicine={removeMedicine}
   />
   else if (screen === 'record') screenContent = <RecordScreen
-    patientId={patientId} patient={patient} ig={ig} go={go} startWizard={startWizard} saveCareEntry={saveCareEntry}
+    patientId={patientId} patient={patient} ig={ig} viewMode={viewMode} go={go} startWizard={startWizard} saveCareEntry={saveCareEntry}
   />
   else if (screen === 'emergency-card' && isPatient) screenContent = <EmergencyCardScreen patient={patient} ig={ig} go={go} />
   else if (screen === 'consultations' && isPatient) screenContent = <ConsultationsScreen patient={patient} go={go} openDocument={openDocument} saveCareEntry={saveCareEntry} />
@@ -62,7 +63,7 @@ function Prototype() {
     go={go}
   />
   else if (screen === 'patients') screenContent = <PatientsScreen
-    patients={patients} authorizations={authorizations} user={user} search={search} setSearch={setSearch} now={now} viewMode={viewMode} setViewMode={setViewMode} logout={logout} choosePatient={choosePatient}
+    patients={patients} authorizations={authorizations} user={user} search={search} setSearch={setSearch} now={now} viewMode={viewMode} setViewMode={setViewMode} logout={confirmLogout} choosePatient={choosePatient}
   />
   else if (screen === 'summary' && patient) screenContent = <SummaryScreen
     expireAuthorization={expireAuthorization} patientId={patientId} now={now} patientEmergency={patientEmergency} setPatientEmergency={setPatientEmergency} patient={patient} isPatient={isPatient} authorization={authorization} hasExpired={hasExpired} ig={ig} canEdit={canEdit} go={go} startWizard={startWizard} openDocument={openDocument} saveCareEntry={saveCareEntry}
@@ -74,5 +75,9 @@ function Prototype() {
     go={go}
   />
 
-  return <div className={`app-shell ${viewMode === 'web' ? 'view-web' : 'view-mobile'}`}><AppHeader />{screenContent}{modal && <div className="sheet-backdrop" onClick={() => setModal(null)}><div className="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" onClick={e => e.stopPropagation()}><h2 id="confirm-title">{t(modal.title)}</h2><p id="confirm-body" className="mb-5">{t(modal.body)}</p><div className="button-row"><button className="secondary" onClick={() => setModal(null)}>{t('Cancelar')}</button><button className="danger-button" onClick={modal.action}>{t(modal.confirm)}</button></div></div></div>}{toast && <div className="toast" role="status" aria-live="polite"><span>{t(toast.message)}</span>{toast.undo && <button onClick={() => { toast.undo(); setToast(null) }}>{t('Desfazer')}</button>}</div>}</div>
+  return <div className={`app-shell ${viewMode === 'web' ? 'view-web' : 'view-mobile'}`}>
+    <AppHeader />{screenContent}
+    {modal && <ConfirmationDialog modal={modal} onClose={() => setModal(null)} />}
+    {toast && <div className="toast" role="status" aria-live="polite"><span>{t(toast.message)}</span>{toast.undo && <button onClick={() => { toast.undo(); setToast(null) }}>{t('Desfazer')}</button>}</div>}
+  </div>
 }

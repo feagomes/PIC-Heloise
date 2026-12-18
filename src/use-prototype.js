@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { gestationalAge, initialAuthorizations, initialPatients, localISO, obstetricInvalid, validPastDate } from './data.js'
-import { uid, active, absoluteExpiry } from './shared.js'
+import { gestationalAge, initialAuthorizations, initialPatients, obstetricError, obstetricFields, validPastDate } from './data.js'
+import { active, absoluteExpiry } from './shared.js'
 import { useDocuments } from './documents/use-documents.js'
 import { invalidDose } from './record/medicine-dose.js'
 import { otherOptions, selectedOther } from './record/other-options.js'
@@ -108,6 +108,12 @@ export function usePrototype() {
     catch (error) { setAuthError(error.message) }
     finally { setUser(null); setPassword(''); setSearch(''); setToast(null); setPatientEmergency(false); go('login') }
   }
+  function confirmLogout() {
+    setModal({ title: 'Sair da conta?', body: 'Você terá que fazer login novamente', confirm: 'Sair da conta', action: () => {
+      setModal(null)
+      void logout()
+    } })
+  }
   function startWizard(id, step = 1, from = 'record') {
     setToast(null)
     setPatientId(id); setWizardDraft(patients[id]); setWizardStep(step); setWizardFrom(from); go('wizard', !isPatient && Boolean(user))
@@ -125,7 +131,7 @@ export function usePrototype() {
   }
   function validateStep() {
     if (wizardStep === 1 && (!wizardDraft.fullName?.trim() || !wizardDraft.birthDate || !wizardDraft.phone?.trim() || !wizardDraft.risk)) return 'Preencha nome, nascimento, telefone e tipo de pré-natal para continuar.'
-    if (obstetricInvalid(wizardDraft)) return 'Confira a etapa Gestação e histórico. Use quantidades inteiras e verifique se partos, cesáreas e perdas somam menos que o total de gestações.'
+    if (wizardStep === 2) return obstetricError(wizardDraft)
     if (wizardStep === 3) {
       if (wizardDraft.igMode !== 'unknown' && !wizardDraft.lastPeriod) return 'Escolha a data da última menstruação ou marque que não sabe informar.'
       if (wizardDraft.igMode === 'ultrasound' && (!wizardDraft.ultrasoundDate || wizardDraft.ultrasoundWeeks === '' || wizardDraft.ultrasoundWeeks === undefined || wizardDraft.ultrasoundDays === '' || wizardDraft.ultrasoundDays === undefined)) return 'Informe a data e as semanas e dias do ultrassom.'
@@ -137,23 +143,28 @@ export function usePrototype() {
   }
   async function saveWizard(skip = false) {
     if (!isPatient && (!canEdit || !active(authorization, Date.now()))) { go('expired'); return }
-    const missingDetail = Object.entries(otherOptions).find(([key, { detail }]) =>
-      selectedOther(wizardDraft, key) && !wizardDraft[detail]?.trim())
+    const otherGroup = { 5: 'health', 6: 'infections', 7: 'history' }[wizardStep]
+    const detail = otherOptions[otherGroup]?.detail
+    const hasOther = detail && selectedOther(wizardDraft, otherGroup)
+    const missingDetail = hasOther && !wizardDraft[detail]?.trim()
     const error = (missingDetail && 'Preencha o campo Outro ou desmarque a opção.') ||
-      (wizardDraft.medicines?.some(invalidDose) && 'Confira os remédios: preencha uma dose maior que zero e escolha a unidade indicada na receita.') ||
-      (skip && !obstetricInvalid(wizardDraft) ? '' : validateStep())
+      (wizardStep === 9 && wizardDraft.medicines?.some(invalidDose) && 'Confira os remédios: preencha uma dose maior que zero e escolha a unidade indicada na receita.') ||
+      (skip && wizardStep >= 5 ? '' : validateStep())
     if (error) { setFormError(error); return }
     const draft = { ...wizardDraft }
-    if (wizardDirty && [1, 2, 3, 4, 5, 8, 9].includes(wizardStep)) draft.emergencyCardUpdatedAt = Date.now()
-    for (const [key, { detail }] of Object.entries(otherOptions)) draft[detail] = selectedOther(draft, key) ? draft[detail] : ''
+    const previous = wizardStep === 2 ? { ...patient, ...obstetricFields(patient) } : patient
+    if (wizardStep === 2) Object.assign(draft, obstetricFields(draft))
+    if (detail && !hasOther && draft[detail]) draft[detail] = ''
     const continueWizard = wizardStep < 9 && wizardSequential
     if (continueWizard && isPatient) draft.nextWizardStep = Math.max(patient.nextWizardStep || 1, wizardStep + 1)
     if (wizardStep === 9) draft.completed = true
-    if (!isPatient) { draft.filledBy = user.name; draft.filledDate = localISO() }
-    try { await prototypeRequest('patients/' + patientId + '/record', draft) }
+    const changes = Object.fromEntries(Object.entries(draft).filter(([field, value]) => value !== previous[field]))
+    if (wizardDirty && [1, 2, 3, 4, 5, 8, 9].includes(wizardStep)) changes.emergencyCardUpdatedAt = true
+    let saved
+    try { saved = await prototypeRequest('patients/' + patientId + '/record', changes) }
     catch (error) { setFormError(error.message); return }
-    setPatients(prev => ({ ...prev, [patientId]: draft }))
-    setWizardDraft(draft)
+    setPatients(prev => ({ ...prev, [patientId]: saved }))
+    setWizardDraft(saved)
     setFormError('')
     if (continueWizard) {
       setWizardStep(wizardStep + 1)
@@ -174,14 +185,12 @@ export function usePrototype() {
     if (kind === 'consultations') {
       try { await saveVisit(draft, mayLink) } catch (error) { return error.message }
     } else {
-      const entry = { ...draft, id: draft.id || uid() }
-      setPatients(prev => {
-        const current = prev[patientId]
-        const records = current[kind] || []
-        return { ...prev, [patientId]: { ...current, [kind]: draft.id ? records.map(item => item.id === entry.id ? entry : item) : [...records, entry] } }
-      })
+      try {
+        const saved = await prototypeRequest('patients/' + patientId + '/record', { vaccine: draft })
+        setPatients(prev => ({ ...prev, [patientId]: saved }))
+      } catch (error) { return error.message }
     }
-    flash(kind === 'consultations' ? 'Consulta salva' : 'Dados salvos nesta sessão')
+    flash(kind === 'consultations' ? 'Consulta salva' : 'Vacina salva')
     return ''
   }
   async function authorize(event) {
@@ -218,7 +227,7 @@ export function usePrototype() {
     screen, toast, setToast, modal, setModal, viewMode, canEdit, wizardDraft, patient: visiblePatient, email,
     setEmail, loginProfile, setLoginProfile, password, setPassword, showPassword, setShowPassword,
     authError, setAuthError, notice, setViewMode, go, login, register, setRegister, formError,
-    createAccount, user, patientId, ig, logout, startWizard, wizardStep, updateWizardDraft, isPatient,
+    createAccount, user, patientId, ig, confirmLogout, startWizard, wizardStep, updateWizardDraft, isPatient,
     authorization, wizardDirty, wizardSequential, backFromWizard, saveWizard, removeMedicine,
     setDocumentDraft, editDocument, startDocument, openDocument, removeDocument, documentDraft, documentId, documentBack, doctors, savingDocument, recordsError,
     reports, retryReport, sendDocument, authorizations, now, share, setShare, authorize, revoke, symptoms,

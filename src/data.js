@@ -111,14 +111,31 @@ export function ageYears(iso) {
   return now.getFullYear() - y - (now.getMonth()+1 < m || (now.getMonth()+1 === m && now.getDate() < d) ? 1 : 0)
 }
 
-export function obstetricCount(patient) {
+function obstetricCount(patient) {
   return Number(patient.vaginal || 0) + Number(patient.cesareans || 0) + Number(patient.losses || 0)
 }
 
-export function obstetricInvalid(patient) {
-  const counts = [patient.pregnancies, patient.vaginal ?? 0, patient.cesareans ?? 0, patient.losses ?? 0]
-  return counts.some(value => value === '' || !Number.isSafeInteger(Number(value)) || Number(value) < 0) ||
-    (patient.hadLoss && Number(counts[3]) < 1) || obstetricCount(patient) >= Number(counts[0])
+export function obstetricFields(patient) {
+  const hadLoss = patient.hadLoss ?? Boolean(Number(patient.losses))
+  return {
+    pregnancies: patient.pregnancies ?? 1,
+    vaginal: patient.vaginal ?? 0,
+    cesareans: patient.cesareans ?? 0,
+    losses: hadLoss ? patient.losses ?? '' : 0,
+    hadLoss,
+  }
+}
+
+export function obstetricError(patient) {
+  const counts = obstetricFields(patient)
+  if ([counts.pregnancies, counts.vaginal, counts.cesareans, counts.losses].some(value =>
+    value === '' || !Number.isSafeInteger(Number(value)) || Number(value) < 0) || (counts.hadLoss && Number(counts.losses) < 1)) {
+    return 'Preencha as quantidades com números inteiros. Se marcou que houve perda, informe pelo menos uma.'
+  }
+  if (obstetricCount(counts) >= Number(counts.pregnancies)) {
+    return 'O total de gestações precisa incluir a atual e ser maior que a soma de partos normais, cesáreas e perdas.'
+  }
+  return ''
 }
 
 export function medicalNotation(patient) {

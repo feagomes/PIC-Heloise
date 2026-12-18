@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
-import { accountsSeed, initialAuthorizations, initialPatients, validPastDate } from '../data.js'
+import { isDeepStrictEqual } from 'node:util'
+import { accountsSeed, initialAuthorizations, initialPatients, obstetricError, validPastDate } from '../data.js'
 import { db, transaction } from './database.js'
 
 const accounts = accountsSeed
@@ -92,6 +93,16 @@ export async function getAccess(user, patientId) {
   return row?.dados.expiresAt > Date.now() ? row.dados : null
 }
 
+function patientRecord(id, saved, identity) {
+  return saved || seedPatients[id] || (identity && { ...identity, id, name: identity.fullName.split(' ')[0], completed: true })
+}
+
+function visibleRecord(record, access) {
+  if (access.confidential) return record
+  const { hiv, ...visible } = record
+  return visible
+}
+
 export async function sessionState(user) {
   await prepareGrants()
   const result = user.profile === 'patient'
@@ -100,8 +111,9 @@ export async function sessionState(user) {
   const grants = result.rows.map(row => row.dados).filter(item => !item.revoked)
   const ids = user.profile === 'patient' ? [user.patientId] : grants.filter(item => item.expiresAt > Date.now()).map(item => item.patientId)
   const { rows } = await db.query('SELECT codigo AS id, nome_completo AS "fullName", data_nascimento::text AS "birthDate" FROM paciente WHERE codigo = ANY($1)', [ids])
-  const { rows: saved } = await db.query(`SELECT paciente_codigo AS id, ficha FROM ficha_prototipo WHERE paciente_codigo = ANY($1)
-    UNION ALL SELECT paciente_codigo AS id, ficha FROM conta_prototipo WHERE paciente_codigo = ANY($1)`, [ids])
+  const { rows: saved } = await db.query(`SELECT p.id, COALESCE(f.ficha, c.ficha) AS ficha
+    FROM unnest($1::text[]) AS p(id) LEFT JOIN ficha_prototipo f ON f.paciente_codigo=p.id
+    LEFT JOIN conta_prototipo c ON c.paciente_codigo=p.id`, [ids])
   const patients = {}
   for (const id of ids) {
     const access = user.profile === 'patient' ? { ficha: true, confidential: true } : grants.find(item => item.patientId === id)
@@ -111,29 +123,60 @@ export async function sessionState(user) {
       continue
     }
     const identity = rows.find(row => row.id === id)
-    patients[id] = saved.find(row => row.id === id)?.ficha || seedPatients[id] ||
-      (identity && { ...identity, name: identity.fullName.split(' ')[0], completed: true })
-    if (patients[id] && !access.confidential) {
-      const { hiv, ...visible } = patients[id]
-      patients[id] = visible
-    }
+    const record = patientRecord(id, saved.find(row => row.id === id)?.ficha, identity)
+    if (record) patients[id] = visibleRecord(record, access)
   }
   return { user, patients, authorizations: grants }
+}
+
+export async function recordHistory(patientId) {
+  const { rows } = await db.query(`SELECT id::text, autor AS author, editado_em AS "editedAt"
+    FROM historico_ficha_prototipo WHERE paciente_codigo=$1 ORDER BY editado_em DESC,id DESC LIMIT 4`, [patientId])
+  return rows
 }
 
 export async function savePatient(user, patientId, ficha) {
   const access = await getAccess(user, patientId)
   if (!access?.ficha || access.permission !== 'edit') throw httpError(403, 'Acesso expirado')
-  const { documents, consultations, vaccines, hiv, ...record } = ficha
-  if (access.confidential) record.hiv = hiv
-  const name = record.fullName?.trim()
-  if (!name || !validPastDate(record.birthDate)) {
-    throw httpError(400, 'Preencha nome, nascimento, telefone e tipo de pré-natal para continuar.')
-  }
-  await transaction(async client => {
-    await client.query('INSERT INTO paciente (codigo,nome_completo,data_nascimento) VALUES ($1,$2,$3) ON CONFLICT (codigo) DO UPDATE SET nome_completo = EXCLUDED.nome_completo, data_nascimento = EXCLUDED.data_nascimento', [patientId, name, record.birthDate])
-    await client.query('INSERT INTO ficha_prototipo (paciente_codigo,ficha) VALUES ($1,$2) ON CONFLICT (paciente_codigo) DO UPDATE SET ficha = ficha_prototipo.ficha || EXCLUDED.ficha', [patientId, record])
+  const { id, documents, consultations, vaccines, hiv, filledBy, filledDate, emergencyCardUpdatedAt, vaccine, ...changes } = ficha
+  if (access.confidential && Object.hasOwn(ficha, 'hiv')) changes.hiv = hiv
+  return transaction(async client => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`ficha:${patientId}`])
+    const { rows: [existing] } = await client.query(`SELECT p.nome_completo AS "fullName", p.data_nascimento::text AS "birthDate",
+      COALESCE(f.ficha,c.ficha) AS ficha FROM (VALUES ($1::text)) AS key(codigo)
+      LEFT JOIN paciente p ON p.codigo=key.codigo LEFT JOIN ficha_prototipo f ON f.paciente_codigo=key.codigo
+      LEFT JOIN conta_prototipo c ON c.paciente_codigo=key.codigo`, [patientId])
+    const identity = existing.fullName ? { fullName: existing.fullName, birthDate: existing.birthDate } : null
+    const previous = patientRecord(patientId, existing.ficha, identity) || { id: patientId }
+    if (vaccine !== undefined) changes.vaccines = updatedVaccines(previous.vaccines || [], vaccine)
+    if (Number.isInteger(changes.nextWizardStep)) changes.nextWizardStep = Math.max(previous.nextWizardStep || 1, changes.nextWizardStep)
+    const record = { ...previous, ...changes }
+    const name = typeof record.fullName === 'string' && record.fullName.trim()
+    if (!name || !validPastDate(record.birthDate)) throw httpError(400, 'Preencha nome, nascimento, telefone e tipo de pré-natal para continuar.')
+    if (['pregnancies', 'vaginal', 'cesareans', 'losses', 'hadLoss'].some(field => Object.hasOwn(changes, field))) {
+      const error = obstetricError(record)
+      if (error) throw httpError(400, error)
+    }
+    const changed = Object.keys(changes).filter(field => !isDeepStrictEqual(previous[field], record[field]))
+    const edited = changed.some(field => field !== 'nextWizardStep' && field !== 'completed')
+    if (changed.length) {
+      if (edited && emergencyCardUpdatedAt) record.emergencyCardUpdatedAt = Date.now()
+      await client.query('INSERT INTO paciente (codigo,nome_completo,data_nascimento) VALUES ($1,$2,$3) ON CONFLICT (codigo) DO UPDATE SET nome_completo = EXCLUDED.nome_completo, data_nascimento = EXCLUDED.data_nascimento', [patientId, name, record.birthDate])
+      await client.query('INSERT INTO ficha_prototipo (paciente_codigo,ficha) VALUES ($1,$2) ON CONFLICT (paciente_codigo) DO UPDATE SET ficha=EXCLUDED.ficha', [patientId, record])
+      if (edited) await client.query('INSERT INTO historico_ficha_prototipo (paciente_codigo,autor) VALUES ($1,$2)', [patientId, user.name])
+    }
+    return visibleRecord(record, access)
   })
+}
+
+function updatedVaccines(entries, vaccine) {
+  const id = vaccine?.id
+  const name = typeof vaccine?.name === 'string' && vaccine.name.trim()
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id) || !name || !validPastDate(vaccine.date)) {
+    throw httpError(400, 'Confira a data e preencha o nome.')
+  }
+  const entry = { id, name, date: vaccine.date, dose: typeof vaccine.dose === 'string' ? vaccine.dose.trim() : '' }
+  return entries.some(item => item.id === id) ? entries.map(item => item.id === id ? entry : item) : [...entries, entry]
 }
 
 export async function changeAccess(user, payload) {

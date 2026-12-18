@@ -3,6 +3,7 @@ import { formatDate, localISO } from '../data.js'
 import { FilePreview } from '../documents/file-preview.jsx'
 import { Field, Notice, LocalizedForm } from '../ui/components.jsx'
 import { useInterfaceText } from '../ui/language.jsx'
+import { uid } from '../shared.js'
 
 export function CareHistory({ entries = [], kind, editable, documents = [], openDocument, saveEntry }) {
   const t = useInterfaceText()
@@ -27,7 +28,7 @@ export function CareHistory({ entries = [], kind, editable, documents = [], open
   }
   return <section className="surface care-history" aria-label={t(consultation ? 'Consultas de pré-natal' : 'Vacinas')}>
     <div className="care-history-header"><h2>{t(consultation ? 'Consultas de pré-natal' : 'Vacinas')}</h2>
-      {editable && !draft && <button className="text-action" onClick={() => { setError(''); setDraft({ date: '', name: '', dose: '', documentId: '' }) }}>
+      {editable && !draft && <button className="text-action" onClick={() => { setError(''); setDraft({ id: uid(), date: '', name: '', dose: '', documentId: '' }) }}>
         {t(consultation ? 'Registrar consulta' : 'Registrar vacina')}
       </button>}
     </div>

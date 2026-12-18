@@ -1,6 +1,6 @@
 import { useInterfaceText } from '../ui/language.jsx'
 import { Baby, ClipboardList, LockKeyhole, Plus } from 'lucide-react'
-import { gestationalAge, healthGroups, historyOptions, infectionOptions, localISO } from '../data.js'
+import { gestationalAge, healthGroups, historyOptions, infectionOptions, localISO, obstetricFields } from '../data.js'
 import { Notice, Field, PlainField, Choices, CountField, CheckRow, Accordion, FileInput } from '../ui/components.jsx'
 import { uid } from '../shared.js'
 import { MedicineDoseField } from './medicine-dose-field.jsx'
@@ -23,7 +23,7 @@ function OtherOption({ group, draft, onToggle, onText }) {
 
 export function WizardStep({ step, draft, setDraft, allowConfidential, onRemoveMedicine, onUndoMedicine }) {
   const t = useInterfaceText()
-  const hadLoss = draft.hadLoss ?? Boolean(draft.losses)
+  const { pregnancies, hadLoss, losses, vaginal, cesareans } = obstetricFields(draft)
   const update = (key, value) => setDraft(prev => ({ ...prev, [key]: value }))
   const focusAfter = (key, value, id) => { update(key, value); if (value) requestAnimationFrame(() => document.getElementById(id)?.focus()) }
   const setList = (key, value) => setDraft(prev => ({ ...prev, [key]: value }))
@@ -61,24 +61,24 @@ export function WizardStep({ step, draft, setDraft, allowConfidential, onRemoveM
 
   if (step === 2) return <>
     <p className="help-text mb-4">{t("Digite a quantidade exata. Informe 0 se não teve parto normal ou cesárea.")}</p>
-    <CountField id="pregnancies" label="Quantas gestações você já teve, contando a atual? *" value={draft.pregnancies ?? 1} min={1} onChange={v => update('pregnancies', v)} />
+    <CountField id="pregnancies" label="Quantas gestações você já teve, contando a atual? *" value={pregnancies} min={1} onChange={v => update('pregnancies', v)} />
     <Choices legend="Você já teve alguma gravidez que terminou em aborto ou perda gestacional?" options={['Não', 'Sim']} value={hadLoss ? 'Sim' : 'Não'} onChange={v => {
       const hadLoss = v === 'Sim'
       setDraft(prev => ({ ...prev, hadLoss, losses: hadLoss ? prev.losses || 1 : 0 }))
       if (hadLoss) requestAnimationFrame(() => document.getElementById('losses')?.focus())
     }} columns={2} />
     {hadLoss && <div className="conditional revealed">
-      <CountField id="losses" label="Quantas perdas gestacionais? *" value={draft.losses} min={1} onChange={v => update('losses', v)} />
+      <CountField id="losses" label="Quantas perdas gestacionais? *" value={losses} min={1} onChange={v => update('losses', v)} />
     </div>}
-    <CountField id="vaginal" label="Quantas vezes você teve parto normal?" value={draft.vaginal ?? 0} onChange={v => update('vaginal', v)} />
-    <CountField id="cesareans" label="Quantas vezes você teve cesárea?" value={draft.cesareans ?? 0} onChange={v => update('cesareans', v)} />
+    <CountField id="vaginal" label="Quantas vezes você teve parto normal?" value={vaginal} onChange={v => update('vaginal', v)} />
+    <CountField id="cesareans" label="Quantas vezes você teve cesárea?" value={cesareans} onChange={v => update('cesareans', v)} />
     <Choices legend="Esta gestação é de um bebê só ou de mais de um?" options={['Um bebê', 'Gêmeos ou mais']} value={draft.babies === 'multiple' ? 'Gêmeos ou mais' : 'Um bebê'} onChange={v => focusAfter('babies', v === 'Gêmeos ou mais' ? 'multiple' : 'single', 'baby-count')} />
     {draft.babies === 'multiple' && <div className="conditional revealed surface"><h3 className="font-bold">{t("Gestação múltipla")}</h3>
       <fieldset id="baby-count" tabIndex={-1}><legend className="field-label">{t("Número de bebês")}</legend><div className="chip-row">{[2,3,4].map(n => <button key={n} type="button" className={`chip ${draft.babyCount === n ? 'selected' : ''}`} aria-pressed={draft.babyCount === n} onClick={() => update('babyCount', n)}>{n === 4 ? '4+' : n}</button>)}</div></fieldset>
       <PlainField label="Tipo de placenta" id="placenta"><select id="placenta" className="select-input" value={draft.placenta || ''} onChange={e => update('placenta', e.target.value)}><option value="">{t("Escolha")}</option><option value="Uma placenta (monocoriônica)">{t("Uma placenta (monocoriônica)")}</option><option value="Duas ou mais placentas (dicoriônica)">{t("Duas ou mais placentas (dicoriônica)")}</option><option value="Não sei informar">{t("Não sei informar")}</option></select></PlainField>
       <p className="field-help">{t("Confira o tipo no laudo do ultrassom. Se não encontrar, escolha “Não sei informar”.")}</p>
     </div>}
-    <Notice icon={ClipboardList}>{t('Gestações')}: {draft.pregnancies === '' ? '—' : draft.pregnancies} · {t('Partos normais')}: {draft.vaginal === '' ? '—' : draft.vaginal ?? 0} · {t('Cesáreas')}: {draft.cesareans === '' ? '—' : draft.cesareans ?? 0} · {t('Perdas')}: {draft.losses === '' ? '—' : draft.losses ?? 0}</Notice>
+    <Notice icon={ClipboardList}>{t('Gestações')}: {pregnancies || '—'} · {t('Partos normais')}: {vaginal === '' ? '—' : vaginal} · {t('Cesáreas')}: {cesareans === '' ? '—' : cesareans} · {t('Perdas')}: {losses === '' ? '—' : losses}</Notice>
   </>
 
   if (step === 3) {
