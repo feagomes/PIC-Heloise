@@ -45,6 +45,43 @@ export const syntheticCases = [
 
 export const obstetricFormats = [
   {
+    name: 'exportação com impressão administrativa, comparativo e tabela Doppler',
+    pages: [
+      ['ULTRASSONOGRAFIA OBSTETRICA', 'com Doppler colorido', 'Controle de arquivo', 'Impressao: 18/12/2026 09:13',
+        'Copia 03 / revisao B / fila 08', 'A abertura do envelope digital pode ocorrer em outra data.',
+        'Data do exame: 16/12/2026', 'COMPARATIVO (exame anterior)', 'Exame anterior: 26/10/2026',
+        'Idade gestacional: 24 semanas e 2 dias', 'Peso fetal estimado: 710 g',
+        'A.2 / Referencia usada na aquisicao atual', 'Idade gestacional de referencia: 31 semanas e 4 dias',
+        'DPP pela datacao mantida: 13/02/2027'],
+      ['B.1 | BIOMETRIA ATUAL', 'CF 59,0 mm', 'DBP 79,2 mm', 'CA 269,4 mm', 'CC 287,1 mm',
+        'Peso fetal estimado = 1.735 g', 'Percentil do peso: 42', 'IG pela biometria: 31 semanas e 1 dia',
+        'Feto unico, vivo, em apresentacao cefalica. A', 'frequencia cardiaca fetal foi de 147 bpm.',
+        'Placenta posterior, grau I.', 'ILA (liquido amniotico) = 11,8 cm', 'VASO IP IR',
+        'Arteria umbilical 0,95 0,60', 'Arteria cerebral media (ACM) 1,72 0,78',
+        'Relacao cerebroplacentaria (RCP) = 1,81'],
+      ['Medicamentos em uso referidos: levotiroxina 25 mcg', 'pela manha e AAS 100 mg a noite.',
+        'Registro antigo: ferro 40 mg aparece como', 'suspenso na revisao da ficha.',
+        'Alergia referida: dipirona (urticaria).', 'Impressao diagnostica:', 'Gestacao unica com crescimento adequado.'],
+    ],
+    expected: [
+      { page: 1, section: 'exam', text: 'ULTRASSONOGRAFIA OBSTETRICA com Doppler colorido' },
+      { page: 1, section: 'exam', text: 'Data do exame: 16/12/2026' },
+      { page: 1, section: 'pregnancy', text: 'Idade gestacional de referencia: 31 semanas e 4 dias' },
+      { page: 1, section: 'pregnancy', text: 'DPP pela datacao mantida: 13/02/2027' },
+      { page: 2, section: 'pregnancy', text: 'IG pela biometria: 31 semanas e 1 dia' },
+      ...['CF 59,0 mm', 'DBP 79,2 mm', 'CA 269,4 mm', 'CC 287,1 mm', 'Peso fetal estimado = 1.735 g',
+        'Percentil do peso: 42', 'Feto unico, vivo, em apresentacao cefalica. A frequencia cardiaca fetal foi de 147 bpm.',
+        'Placenta posterior, grau I.', 'ILA (liquido amniotico) = 11,8 cm',
+        'Relacao cerebroplacentaria (RCP) = 1,81'].map(text => ({ page: 2, section: 'findings', text })),
+      { page: 2, section: 'findings', context: 'IP · IR', text: 'Arteria umbilical 0,95 0,60' },
+      { page: 2, section: 'findings', context: 'IP · IR', text: 'Arteria cerebral media (ACM) 1,72 0,78' },
+      { page: 3, section: 'medicines', text: 'Medicamentos em uso referidos: levotiroxina 25 mcg pela manha e AAS 100 mg a noite.' },
+      { page: 3, section: 'medicines', text: 'Alergia referida: dipirona (urticaria).' },
+      { page: 3, section: 'conclusion', text: 'Gestacao unica com crescimento adequado.' },
+    ],
+    forbidden: /18\/12\/2026|fila 08|envelope digital|26\/10\/2026|24 semanas|710 g|ferro 40 mg/,
+  },
+  {
     name: 'primeiro trimestre com narrativa e referências de IG',
     pages: [[
       'ULTRASSONOGRAFIA TRANSVAGINAL', 'TECNICA:', 'Aquisicao por via endocavitaria.', 'RELATORIO:',

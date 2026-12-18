@@ -56,6 +56,14 @@ test('preserva o relatório sem destacar IDs inexistentes ou respostas inválida
   }
 })
 
+test('mantém achados em prosa dentro de uma conclusão clínica explícita', async () => {
+  const bytes = makePdf(['Impressao diagnostica:', 'Feto unico, vivo, com crescimento adequado.'])
+  const report = await generateDocumentReport(bytes, { select: async () => ({ lineIds: [] }) })
+  assert.deepEqual(report.excerpts.map(({ section, text }) => [section, text]), [
+    ['conclusion', 'Feto unico, vivo, com crescimento adequado.'],
+  ])
+})
+
 test('não chama o modelo quando nenhum campo reconhecido foi encontrado', async () => {
   const report = await generateDocumentReport(makePdf(['Documento sem campos reconhecidos']), {
     select: () => assert.fail('O modelo não deveria ser chamado'),

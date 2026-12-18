@@ -37,18 +37,19 @@ async function readLines(bytes, signal) {
       signal.throwIfAborted()
       const pdfPage = await pdf.getPage(page)
       const { items } = await pdfPage.getTextContent()
-      let value = '', y, previousY
+      let value = '', x, y, previousY
       const firstLine = lines.length
       function flushLine() {
         const text = value.trim().replace(/\s+/g, ' ')
         if (text) {
-          lines.push({ id: lines.length + 1, page, text, gap: Math.abs(y - previousY) || 0 })
+          lines.push({ id: lines.length + 1, page, text, x, gap: Math.abs(y - previousY) || 0 })
           previousY = y
         }
-        value = ''; y = undefined
+        value = ''; x = y = undefined
       }
       for (const item of items) {
         if (item.str?.trim()) {
+          x ??= item.transform[4]
           y ??= item.transform[5]
           value += `${item.str} `
         }
